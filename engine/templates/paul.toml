@@ -1,0 +1,61 @@
+# .paul/paul.toml - BASE v2 manifest: project identity + context governor config.
+#
+# Extends the paul.json satellite-manifest shape (see templates/paul-json.md)
+# with the governor block Pace Notes requires
+# (Design Decision 5: clear over compact, trip at 20% context used).
+
+[project]
+name = "{project_name}"
+version = "{project_version}"       # launch fills this from derive_paul_json's version rule ("0.0.0"), not the
+                                    # milestone's; post-launch version syncs (create-milestone) touch paul.json
+                                    # only, so this file keeps its launch value
+milestone = "{milestone_name}"
+phase = 0
+loop_position = "IDLE"              # IDLE | PLAN | APPLY | UNIFY
+created_at = "{ISO 8601}"
+updated_at = "{ISO 8601}"
+# source_dirs = ["/abs/path/pinned-source"]  # read-only external inputs (launch derives
+#                                            # from backtick-quoted absolute paths in SPEC
+#                                            # Core Objectives); pds-run passes each as
+#                                            # --add-dir to child sessions
+
+[governor]
+threshold = 0.20                    # fraction of context window used that trips checkpoint + clear + re-prime
+reprime_budget_tokens = 10000       # re-prime from the Active Contract only must fit under this
+thrash_guard = true                 # never fires twice without a completed atomic process in between
+
+# [[gate]] - deterministic per-task gate, run by verify/scripts/gate-runner.py
+# (see @engine/workflows/verify-work.md for how the Engine's deterministic
+# layer consumes its STATUS line). One block per gate command; run order
+# follows declaration order.
+#
+#   name        - label shown in the runner's "GATE <name> PASS|FAIL" line
+#   run         - shell command, executed under bash (process substitution OK)
+#   required    - true: a failure here BLOCKs the task
+#                 false: a failure here downgrades the task to
+#                        DONE_WITH_CONCERNS, it does not block
+#   expect_exit - optional, default 0: the exit code that counts as PASS.
+#                 Negative tests (a gate whose correct behavior is rejecting
+#                 bad input with a non-zero exit) set this instead of
+#                 weakening the tool under test.
+#
+# [[gate]]
+# name = "test"
+# run = "npm test"
+# required = true
+#
+# [[gate]]
+# name = "rejects-bad-input"
+# run = "mytool --strict fixtures/bad-input.txt"
+# required = true
+# expect_exit = 1
+#
+# [[gate]]
+# name = "lint"
+# run = "npm run lint"
+# required = false
+#
+# [[gate]]
+# name = "build"
+# run = "npm run build"
+# required = true

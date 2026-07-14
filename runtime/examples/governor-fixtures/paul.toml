@@ -1,0 +1,11 @@
+# Fixture: minimal [governor] block for runtime/hooks/governor.py --self-test.
+#
+# threshold 0.20 + no window_tokens override means every fixture transcript
+# below resolves its window from message.model (see governor.py resolve_window):
+# "claude-sonnet-5" matches neither `fable` nor `opus-4`, so window = 200,000
+# and trip level = 0.20 * 200,000 = 40,000 tokens.
+
+[governor]
+threshold = 0.20
+reprime_budget_tokens = 10000
+thrash_guard = true

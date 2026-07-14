@@ -1,0 +1,14 @@
+# Fixture: a required gate fails.
+#
+# Exercises verify/scripts/gate-runner.py acceptance criterion 1 -
+# STATUS: BLOCKED naming the failed gate, exit 1.
+
+[[gate]]
+name = "test"
+run = "false"
+required = true
+
+[[gate]]
+name = "lint"
+run = "true"
+required = false

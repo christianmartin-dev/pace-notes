@@ -1,0 +1,14 @@
+# Fixture: all gates pass.
+#
+# Exercises verify/scripts/gate-runner.py acceptance criterion 2 -
+# STATUS: DONE, exit 0.
+
+[[gate]]
+name = "test"
+run = "true"
+required = true
+
+[[gate]]
+name = "lint"
+run = "true"
+required = false

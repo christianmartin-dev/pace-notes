@@ -1,0 +1,64 @@
+# .paul/ledger.toml - token attribution and review catch-rate ledger.
+#
+# Append-only: write a new entry, never edit a past one.
+#
+# Three record types:
+#
+#   [[segment]] - one entry per context-governor segment (a working stretch
+#   between a clear/re-prime cycle). Tracks token cost so the governor's
+#   threshold (paul.toml [governor].threshold) can be evaluated against
+#   real usage instead of estimate.
+#
+#   [[review]] - one entry per cross-model (Clodex) review at a milestone
+#   boundary or epistemic frontier. Tracks catch-rate so review can be
+#   demoted to frontiers-only if it stops finding anything (README
+#   Interaction Design: 10 null milestone reviews on non-frontier code
+#   demotes Clodex to frontiers-only). Optional key: review_tokens, the
+#   review's own token cost, written only when the caller measured it.
+#
+#   [[task]] - one entry per engine task (Ledger v2, schema landed 10-01),
+#   attributing token cost at task granularity with the cache split.
+#   Captured by runtime/hooks/ledger-capture.py (built 10-02, wired into
+#   target settings.json at launch/init by 10-03); the writer also accepts
+#   these rows from any caller via verify/scripts/ledger-append.py --type task.
+
+[[segment]]
+id = "{segment-id}"                 # e.g. "01-01-a" (phase-plan-sequence)
+started_at = "{ISO 8601}"
+ended_at = "{ISO 8601}"
+baseline_tokens = 0                 # tokens spent loading the Active Contract on entry
+reprime_tokens = 0                  # tokens spent re-priming after a governor-triggered clear
+work_tokens = 0                     # tokens spent on the actual task work in this segment
+trigger = "{threshold | atomic_complete | manual | segment-end}"
+# segment-end documents driven-mode reality: pds-run's headless contract has
+# instructed children to write trigger = "segment-end" since 07-01, and the
+# measured bailiff rows carry it. Reconciled here 2026-07-11 (10-01); the
+# writer does not validate trigger values, this enum is documentation.
+
+[[review]]
+id = "{review-id}"                  # e.g. "milestone-01" or "frontier-auth-01"
+scope = "{milestone | frontier | escalation}"
+occurred_at = "{ISO 8601}"
+findings_total = 0
+findings_high = 0
+iteration_count = 0                 # review-fix cycles used (cap: 2 frontier/threshold-high, 3 milestone/threshold-medium)
+verdict = "{pass | pass_with_notes | fail | demoted}"
+review_tokens = 0                   # OPTIONAL: the review's own token cost; omit the flag entirely when unmeasured
+
+[[task]]
+id = "{task-id}"                    # e.g. "10-01-t1" (phase-plan-task)
+plan = "{plan-id}"                  # e.g. "10-01"
+started_at = "{ISO 8601}"
+ended_at = "{ISO 8601}"
+input_tokens = 0                    # uncached input tokens
+cache_read_tokens = 0               # tokens read from prompt cache
+cache_creation_tokens = 0           # tokens written to prompt cache
+output_tokens = 0                   # generated tokens
+trigger = "{position-change | session-rotate | manual}"
+# atomic_complete removed 2026-07-11 (10-03): a v1 placeholder never emitted
+# by any shipped writer (it survives only as a self-test literal). Task rows
+# aggregate the main session transcript only; Task-tool subagent (sidechain)
+# cost is excluded by design. First-run baseline attribution: the capture
+# hook's first fire adopts the current plan/position for everything already
+# in the transcript, so wiring mid-plan attributes prior history to the
+# active position.

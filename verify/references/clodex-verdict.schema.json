@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Clodex verdict",
+  "description": "Structured output codex exec must produce for a Clodex-Reviewer pass, enforced via --output-schema. See @verify/workflows/clodex-review.md for how status maps from this shape and @engine/templates/ledger.toml for the [[review]] entry it feeds.",
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": ["pass", "pass_with_notes", "fail"]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": ["high", "medium", "low"]
+          },
+          "file": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["severity", "file", "description"],
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": ["verdict", "findings", "summary"],
+  "additionalProperties": false
+}

@@ -1,0 +1,5 @@
+{
+  "name": "self-test",
+  "phase": {"number": 10, "name": "Ledger v2", "status": "in_progress"},
+  "loop": {"plan": "10-02", "position": "PLAN"}
+}

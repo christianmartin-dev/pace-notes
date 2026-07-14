@@ -1,0 +1,34 @@
+---
+name: pace:discuss-milestone
+description: Explore and articulate next milestone vision
+argument-hint: ""
+allowed-tools: [Read, Write, AskUserQuestion]
+---
+<!-- Alias of ~/.claude/commands/paul/discuss-milestone.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+
+<objective>
+Facilitate vision discussion for the next milestone and create context handoff.
+
+**When to use:** Before creating a new milestone, when scope needs exploration.
+</objective>
+
+<execution_context>
+@~/.claude/paul-framework/workflows/discuss-milestone.md
+</execution_context>
+
+<context>
+@.paul/PROJECT.md
+@.paul/STATE.md
+@.paul/ROADMAP.md
+@.paul/MILESTONES.md
+</context>
+
+<process>
+Follow workflow: @~/.claude/paul-framework/workflows/discuss-milestone.md
+</process>
+
+<success_criteria>
+- [ ] MILESTONE-CONTEXT.md created with vision
+- [ ] Key themes and goals articulated
+- [ ] Ready for /pace:milestone command
+</success_criteria>
