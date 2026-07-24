@@ -1,6 +1,6 @@
 # Project Config Template
 
-Template for `.paul/config.md` - project-specific configuration and integrations.
+Template for `.pace/config.md` - project-specific configuration and integrations.
 
 **Purpose:** Store project settings and optional integration flags. Allows Pace Notes to adapt behavior based on available tools.
 
@@ -38,7 +38,7 @@ sonarqube:
 ```
 
 **When enabled:**
-- `/paul:quality-gate` runs scans and updates CONCERNS.md
+- SonarQube scans run via the SonarQube MCP server and update CONCERNS.md
 - Quality metrics inform planning decisions
 - Issues feed into tech debt tracking
 
@@ -57,8 +57,8 @@ enterprise_plan_audit:
 ```
 
 **When enabled:**
-- `/paul:plan` suggests running `/paul:audit` before APPLY
-- `/paul:audit` performs enterprise-grade architectural review
+- The plan workflow suggests running the audit workflow before APPLY
+- The audit workflow performs enterprise-grade architectural review
 - Must-have and strongly-recommended findings auto-applied to plan
 - Audit report saved alongside PLAN.md as `{NN}-{PP}-AUDIT.md`
 
@@ -169,7 +169,7 @@ preferences:
 - Roadmap information (that's ROADMAP.md)
 
 **When to create config.md:**
-- During `/paul:init` if user enables integrations
+- During the init workflow if user enables integrations
 - Manually when adding integrations later
 - Not required for basic Pace Notes usage
 

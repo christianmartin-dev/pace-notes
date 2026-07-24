@@ -12,14 +12,16 @@ Mark a milestone complete after all phases are done. Creates permanent milestone
 
 <loop_context>
 N/A - This is a milestone transition workflow, not a loop phase.
-After completion, project is ready for /paul:discuss-milestone or /paul:milestone.
+After completion, project is ready for the DISCUSS-MILESTONE or MILESTONE workflow.
 </loop_context>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/PROJECT.md
-@.paul/ROADMAP.md
-@.paul/phases/{milestone-phases}/*-SUMMARY.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/PROJECT.md
+.pace/ROADMAP.md
+.pace/phases/{milestone-phases}/*-SUMMARY.md
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -98,7 +100,7 @@ Store as `accomplishments` list.
 </step>
 
 <step name="create_milestone_entry">
-Create or update `.paul/MILESTONES.md`:
+Create or update `.pace/MILESTONES.md`:
 
 **If file doesn't exist, create with header:**
 ```markdown
@@ -147,17 +149,17 @@ Completed milestone log for this project.
 </step>
 
 <step name="evolve_project">
-**Full PROJECT.md review - the milestone boundary is the right time to evolve requirements.**
+**Full PROJECT.md review — the milestone boundary is the right time to evolve requirements.**
 
 Read PROJECT.md and assess each section:
 
 1. **Requirements - Validated:**
    - What requirements shipped in this milestone?
-   - Move from "Active" to "Validated": `- [x] {requirement} - {milestone_name}`
+   - Move from "Active" to "Validated": `- [x] {requirement} — {milestone_name}`
 
 2. **Requirements - Invalidated:**
    - What requirements were discovered unnecessary?
-   - Move to "Out of Scope": `- {requirement} - Discovered during {milestone_name}`
+   - Move to "Out of Scope": `- {requirement} — Discovered during {milestone_name}`
 
 3. **Requirements - Emerged:**
    - What new requirements emerged during building?
@@ -181,10 +183,10 @@ Create milestone archive:
 
 1. Create directory:
    ```bash
-   mkdir -p .paul/milestones
+   mkdir -p .pace/milestones
    ```
 
-2. Create archive file `.paul/milestones/{version}-ROADMAP.md`:
+2. Create archive file `.pace/milestones/{version}-ROADMAP.md`:
    - Copy current ROADMAP.md content
    - Add archive header with completion date
    - This preserves the state at milestone completion
@@ -216,7 +218,7 @@ Update ROADMAP.md to collapse completed milestone:
 2. **Add Next Milestone placeholder:**
    ```markdown
    ## Next Milestone
-   Run /paul:discuss-milestone or /paul:milestone to define.
+   Run DISCUSS-MILESTONE or MILESTONE to define.
    ```
 
 3. **Move completed phases to Completed section:**
@@ -246,8 +248,8 @@ Update STATE.md for post-milestone state:
    Milestone: Awaiting next milestone
    Phase: None active
    Plan: None
-   Status: Milestone {milestone_name} complete - ready for next
-   Last activity: {timestamp} - Milestone completed
+   Status: Milestone {milestone_name} complete — ready for next
+   Last activity: {timestamp} — Milestone completed
    ```
 
 2. **Progress:**
@@ -273,8 +275,8 @@ Update STATE.md for post-milestone state:
 
    Last session: {timestamp}
    Stopped at: Milestone {milestone_name} complete
-   Next action: /paul:discuss-milestone or /paul:milestone
-   Resume file: .paul/MILESTONES.md
+   Next action: DISCUSS-MILESTONE — define the next milestone
+   Resume file: .pace/MILESTONES.md
    ```
 </step>
 
@@ -285,25 +287,25 @@ Update STATE.md for post-milestone state:
 
 | Location | Field | Example |
 |----------|-------|---------|
-| `.paul/PROJECT.md` | Current State table → Version | `0.3.0` |
-| `.paul/ROADMAP.md` | Version Overview table | `v0.3` |
-| `.paul/STATE.md` | Version field | `v0.3.0` |
-| `.paul/config.md` | version field (if exists) | `0.3.0` |
+| `.pace/PROJECT.md` | Current State table → Version | `0.3.0` |
+| `.pace/ROADMAP.md` | Version Overview table | `v0.3` |
+| `.pace/STATE.md` | Version field | `v0.3.0` |
+| `.pace/config.md` | version field (if exists) | `0.3.0` |
 | `package.json` | "version" field (if exists) | `"0.3.0"` |
 
 **1. Read current version from each location:**
 ```bash
 # PROJECT.md - extract from Current State table
-grep -A5 "Current State" .paul/PROJECT.md | grep "Version"
+grep -A5 "Current State" .pace/PROJECT.md | grep "Version"
 
 # ROADMAP.md - check Version Overview
-grep -A10 "Version Overview" .paul/ROADMAP.md
+grep -A10 "Version Overview" .pace/ROADMAP.md
 
 # STATE.md - Version field
-grep "^Version:" .paul/STATE.md
+grep "^Version:" .pace/STATE.md
 
 # config.md (if exists)
-[ -f .paul/config.md ] && grep "version:" .paul/config.md
+[ -f .pace/config.md ] && grep "version:" .pace/config.md
 
 # package.json (if exists)
 [ -f package.json ] && grep '"version"' package.json
@@ -351,10 +353,12 @@ npm version {version} --no-git-tag-version
 
 **4. Commit version alignment if changes made:**
 ```bash
-git add .paul/PROJECT.md .paul/ROADMAP.md .paul/STATE.md
-[ -f .paul/config.md ] && git add .paul/config.md
+git add .pace/PROJECT.md .pace/ROADMAP.md .pace/STATE.md
+[ -f .pace/config.md ] && git add .pace/config.md
 [ -f package.json ] && git add package.json
-git commit -m "chore: align version to {version} for milestone release"
+git commit -m "chore: align version to {version} for milestone release
+
+Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
 
 Display:
@@ -377,21 +381,21 @@ Git tag created: {version}
 (Push with: git push origin {version})
 ```
 
-**Note:** Do not push automatically - user controls when to push.
+**Note:** Do not push automatically — user controls when to push.
 </step>
 
-<step name="sync_paul_json">
-**Sync satellite manifest (paul.json):**
+<step name="sync_pace_json">
+**Sync satellite manifest (pace.json):**
 
-1. Check if `.paul/paul.json` exists:
+1. Check if `.pace/pace.json` exists:
    ```bash
-   ls .paul/paul.json 2>/dev/null
+   ls .pace/pace.json 2>/dev/null
    ```
 2. If not found: skip silently (pre-v1.1 project)
-3. If found: read current paul.json and update:
+3. If found: read current pace.json and update:
    - `milestone.status` → "complete"
    - `timestamps.updated_at` → current ISO timestamp
-4. Write updated paul.json back
+4. Write updated pace.json back
 </step>
 
 <step name="offer_next">
@@ -416,8 +420,8 @@ Key Accomplishments:
 {top 3 accomplishments}
 
 Created:
-  .paul/MILESTONES.md entry    ✓
-  .paul/milestones/{version}-ROADMAP.md    ✓
+  .pace/MILESTONES.md entry    ✓
+  .pace/milestones/{version}-ROADMAP.md    ✓
   git tag: {version}    ✓
 
 Updated:
@@ -426,11 +430,11 @@ Updated:
   STATE.md (cleared)    ✓
 
 ────────────────────────────────────────
-▶ NEXT: /paul:discuss-milestone
+▶ NEXT: DISCUSS-MILESTONE
   Define the scope for the next milestone
 ────────────────────────────────────────
 
-Or /paul:milestone to create milestone directly.
+Or run MILESTONE to create the milestone directly.
 ```
 </step>
 
@@ -438,7 +442,7 @@ Or /paul:milestone to create milestone directly.
 
 <output>
 - MILESTONES.md entry created
-- .paul/milestones/{version}-ROADMAP.md archive created
+- .pace/milestones/{version}-ROADMAP.md archive created
 - PROJECT.md evolved (requirements validated/invalidated)
 - ROADMAP.md reorganized (milestone collapsed)
 - STATE.md cleared for next milestone
@@ -449,7 +453,7 @@ Or /paul:milestone to create milestone directly.
 - [ ] All phases verified complete (or user chose to skip)
 - [ ] Statistics gathered from SUMMARYs
 - [ ] MILESTONES.md entry created with accomplishments
-- [ ] Archive file created in .paul/milestones/
+- [ ] Archive file created in .pace/milestones/
 - [ ] PROJECT.md evolved (requirements audited)
 - [ ] ROADMAP.md reorganized (milestone collapsed)
 - [ ] STATE.md updated for post-milestone state

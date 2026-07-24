@@ -1,8 +1,8 @@
 # Pace Notes Handoff
 
-**Date:** {{timestamp}}
-**Session:** {{session_id}}
-**Status:** {{status}}
+**Date:** [current timestamp]
+**Project Path:** [absolute pwd at pause time]
+**Status:** [paused/blocked/context-limit]
 
 ---
 
@@ -10,42 +10,44 @@
 
 You have no prior context. This document tells you everything.
 
-**Project:** {{project_name}}
-**Core value:** {{core_value}}
+**Project:** [from PROJECT.md]
+**Core value:** [from PROJECT.md]
 
 ---
 
 ## Current State
 
-**Version:** {{version}}
-**Phase:** {{phase_number}} of {{total_phases}} - {{phase_name}}
-**Plan:** {{plan_id}} - {{plan_status}}
+**Version:** [from STATE.md]
+**Phase:** [N] of [total] — [phase name]
+**Plan:** [plan-id] — [status]
 
 **Loop Position:**
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
-  {{plan_mark}}        {{apply_mark}}        {{unify_mark}}
+  [✓/○]    [✓/○]    [✓/○]
 ```
 
 ---
 
 ## What Was Done
 
-{{accomplished_list}}
+- [Accomplishment 1]
+- [Accomplishment 2]
+- [Accomplishment 3]
 
 ---
 
 ## What's In Progress
 
-{{in_progress_list}}
+- [In-progress item with status]
 
 ---
 
 ## What's Next
 
-**Immediate:** {{next_action}}
+**Immediate:** [specific next action]
 
-**After that:** {{following_action}}
+**After that:** [following action]
 
 ---
 
@@ -53,25 +55,18 @@ PLAN ──▶ APPLY ──▶ UNIFY
 
 | File | Purpose |
 |------|---------|
-| `.paul/STATE.md` | Live project state |
-| `.paul/ROADMAP.md` | Phase overview |
-| {{current_plan_path}} | {{plan_purpose}} |
+| `.pace/STATE.md` | Live project state |
+| `.pace/ROADMAP.md` | Phase overview |
+| [current plan path] | [plan purpose] |
 
 ---
 
 ## Resume Instructions
 
-1. Read `.paul/STATE.md` for latest position
-2. Check if PLAN exists for current phase
-3. Based on loop position:
-   - `○○○` (fresh) → Run `/paul:plan`
-   - `✓○○` (planned) → Review plan, then `/paul:apply`
-   - `✓✓○` (applied) → Run `/paul:unify`
-   - `✓✓✓` (complete) → Ready for next phase
-
-**Or simply run:** `/paul:resume`
+1. Read `.pace/STATE.md` for latest position
+2. Check loop position
+3. Run `/pace:resume` or `/pace:progress`
 
 ---
 
-*Handoff created: {{timestamp}}*
-*This file is the single entry point for fresh sessions*
+*Handoff created: [timestamp]*

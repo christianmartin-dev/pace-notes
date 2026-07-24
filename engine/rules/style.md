@@ -9,7 +9,7 @@ Universal conventions for all Pace Notes framework files.
 
 ## Language & Tone
 
-**Imperative voice.** "Execute tasks", "Create file" - not "Execution is performed"
+**Imperative voice.** "Execute tasks", "Create file" — not "Execution is performed"
 
 **No filler.** Absent: "Let me", "Just", "Simply", "Basically", "I'd be happy to"
 
@@ -30,7 +30,7 @@ Exception: SUMMARY.md deviations section, git commits (their purpose IS tracking
 | Type | Convention | Example |
 |------|------------|---------|
 | Files | kebab-case | `plan-phase.md` |
-| Commands | `paul:kebab-case` | `paul:plan` |
+| Commands | `pace:kebab-case` | `pace:plan` |
 | Step names | snake_case | `name="load_project_state"` |
 | Bash variables | CAPS_UNDERSCORES | `PHASE_ARG` |
 | Type attributes | colon separator | `type="checkpoint:human-verify"` |
@@ -70,24 +70,33 @@ Enable secure user access
 
 ## @-References
 
-@-references are lazy loading signals - instructions to read at execution time, not pre-loaded content.
+@-references are lazy loading signals — instructions to read at execution time, not pre-loaded content.
 
 ```markdown
 # Static (always load)
 @engine/workflows/plan-phase.md
 @engine/templates/PLAN.md
 
-# Project-relative (dynamic)
-@.paul/PROJECT.md
-@.paul/STATE.md
+# Project-relative (dynamic) — workflow files
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/DISCOVERY.md` (if exists)
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 
-# Conditional
-@.paul/DISCOVERY.md (if exists)
+# Project-relative (dynamic) — command files
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/DISCOVERY.md` (if exists)
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 ```
+
+Workflow files use the contract-keyed guard. Command files use the ask-only guard because commands are interactive-only surfaces and HEADLESS_CONTRACT forbids invoking them.
 
 ## Loop Terminology
 
-Pace Notes uses explicit loop phase names:
+The Plan-Apply-Unify loop uses explicit phase names:
 
 | Phase | Purpose | Artifacts |
 |-------|---------|-----------|

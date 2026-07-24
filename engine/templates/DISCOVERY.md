@@ -1,6 +1,6 @@
 # DISCOVERY.md Template
 
-Template for `.paul/phases/{phase-number}-{name}/DISCOVERY.md` - technical discovery documentation.
+Template for `.pace/phases/{phase-number}-{name}/DISCOVERY.md` — technical discovery documentation.
 
 **Purpose:** Document technical research, options comparison, and recommendations before planning.
 
@@ -21,7 +21,7 @@ created: YYYY-MM-DD
 
 **Recommendation:** [One-liner recommendation]
 
-**Confidence:** [HIGH/MEDIUM/LOW] - [Brief justification]
+**Confidence:** [HIGH/MEDIUM/LOW] — [Brief justification]
 
 ## Objective
 
@@ -94,10 +94,10 @@ What we needed to learn before planning:
 
 [Questions that remain after discovery - may affect implementation]
 
-- [Question 1] - Impact: [low/medium/high]
-- [Question 2] - Impact: [low/medium/high]
+- [Question 1] — Impact: [low/medium/high]
+- [Question 2] — Impact: [low/medium/high]
 
-Or: "None - discovery answered all questions."
+Or: "None — discovery answered all questions."
 
 ## Quality Report
 
@@ -115,7 +115,7 @@ Or: "None - discovery answered all questions."
 ---
 *Discovery completed: [date]*
 *Confidence: [level]*
-*Ready for: /paul:plan [phase]*
+*Ready for: planning [phase]*
 ```
 
 ---

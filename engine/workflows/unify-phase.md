@@ -15,8 +15,10 @@ Next phase: PLAN (next plan or next phase)
 </loop_context>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/phases/{phase}/{plan}-PLAN.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/phases/{phase}/{plan}-PLAN.md
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -59,9 +61,9 @@ Next phase: PLAN (next plan or next phase)
 <step name="audit_skill_invocations">
 **Check specialized workflow usage (if configured):**
 
-1. Check if .paul/SPECIAL-FLOWS.md exists:
+1. Check if .pace/SPECIAL-FLOWS.md exists:
    ```bash
-   ls .paul/SPECIAL-FLOWS.md 2>/dev/null
+   ls .pace/SPECIAL-FLOWS.md 2>/dev/null
    ```
 
 2. If not exists: Skip this step entirely
@@ -89,9 +91,9 @@ Next phase: PLAN (next plan or next phase)
 </step>
 
 <step name="create_summary">
-Create SUMMARY.md at `.paul/phases/{phase}/{plan}-SUMMARY.md`
+Create SUMMARY.md at `.pace/phases/{phase}/{plan}-SUMMARY.md`
 
-**If `is_quick_fix = true` - compressed SUMMARY:**
+**If `is_quick_fix = true` — compressed SUMMARY:**
 
 ```markdown
 ---
@@ -115,7 +117,7 @@ duration: Xmin
 
 | File | Change |
 |------|--------|
-| [path] | [Created/Modified - brief] |
+| [path] | [Created/Modified — brief] |
 
 ---
 *Completed: [date]*
@@ -123,7 +125,7 @@ duration: Xmin
 
 Skip: detailed deviations, decisions, next-phase-readiness, issues, performance metrics, task commits. The quick-fix loop is lightweight end-to-end.
 
-**If `is_quick_fix = false` - full SUMMARY:**
+**If `is_quick_fix = false` — full SUMMARY:**
 
 Include all standard sections:
 
@@ -172,22 +174,22 @@ Include all standard sections:
    - Update resume file (point to SUMMARY)
 </step>
 
-<step name="sync_paul_json">
-**Sync satellite manifest (paul.json):**
+<step name="sync_pace_json">
+**Sync satellite manifest (pace.json):**
 
-1. Check if `.paul/paul.json` exists:
+1. Check if `.pace/pace.json` exists:
    ```bash
-   ls .paul/paul.json 2>/dev/null
+   ls .pace/pace.json 2>/dev/null
    ```
 2. If not found: skip silently (pre-v1.1 project)
-3. If found: read current paul.json and update:
+3. If found: read current pace.json and update:
    - `phase.number` → current phase number from STATE.md
    - `phase.name` → current phase name from STATE.md
    - `phase.status` → "complete" if phase done, "in_progress" if more plans remain
    - `loop.plan` → null (loop just closed)
    - `loop.position` → "IDLE"
    - `timestamps.updated_at` → current ISO timestamp
-4. Write updated paul.json back
+4. Write updated pace.json back
 </step>
 
 <step name="check_phase_completion">
@@ -209,7 +211,7 @@ Report with quick continuation:
 LOOP COMPLETE
 ════════════════════════════════════════
 
-Plan: {NN}-{plan} - [description]
+Plan: {NN}-{plan} — [description]
 [summary of what was built]
 [deviations if any]
 
@@ -222,18 +224,18 @@ Continue to next plan?
 ════════════════════════════════════════
 ```
 
-**Accept:** "1", "yes", "continue" → run `/paul:plan` for next plan in same phase
+**Accept:** "1", "yes", "continue" → run the PLAN workflow for next plan in same phase
 </step>
 
 <step name="execute_transition" priority="required" gate="blocking">
-**If last plan in phase - TRANSITION IS MANDATORY:**
+**If last plan in phase — TRANSITION IS MANDATORY:**
 
-⚠️ **NEVER skip this step. This is what makes Pace Notes a system, not random loops.**
+⚠️ **NEVER skip this step. This is what makes the Plan-Apply-Unify loop a system, not random loops.**
 
 1. Announce clearly:
    ```
    ════════════════════════════════════════
-   PHASE {N} COMPLETE - TRANSITION REQUIRED
+   PHASE {N} COMPLETE — TRANSITION REQUIRED
    ════════════════════════════════════════
    ```
 
@@ -248,13 +250,13 @@ Continue to next plan?
 
 4. **Only after transition completes** → offer next phase routing
 
-**Anti-pattern:** Closing UNIFY and immediately offering `/paul:plan` for next phase WITHOUT running transition. This breaks system cohesion and skips git commits.
+**Anti-pattern:** Closing UNIFY and immediately offering the PLAN workflow for next phase WITHOUT running transition. This breaks system cohesion and skips git commits.
 </step>
 
 </process>
 
 <output>
-- SUMMARY.md at `.paul/phases/{phase}/{plan}-SUMMARY.md`
+- SUMMARY.md at `.pace/phases/{phase}/{plan}-SUMMARY.md`
 - Updated STATE.md
 - Updated ROADMAP.md (if phase complete)
 </output>

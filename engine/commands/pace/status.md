@@ -4,7 +4,7 @@ description: "[DEPRECATED] Use /pace:progress instead"
 argument-hint:
 allowed-tools: [Read]
 ---
-<!-- Alias of ~/.claude/commands/paul/status.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/status.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 > **⚠️ DEPRECATED:** This command is deprecated. Use `/pace:progress` instead.
 >
@@ -23,8 +23,10 @@ Display current loop position (PLAN/APPLY/UNIFY) and phase progress.
 </execution_context>
 
 <context>
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
@@ -55,7 +57,7 @@ Loop Position:
 │   [✓/○]    [✓/○]    [✓/○]          │
 └─────────────────────────────────────┘
 
-Last: [timestamp] - [activity]
+Last: [timestamp] — [activity]
 Next: [recommended action]
 
 ════════════════════════════════════════

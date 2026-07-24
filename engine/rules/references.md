@@ -15,11 +15,11 @@ References don't use YAML frontmatter. They are conceptual documentation, not ex
 
 References follow a teaching-oriented structure:
 
-1. **Outer container** - Semantic XML tag matching the concept (optional but common)
-2. **Purpose section** - What this reference explains
-3. **Concepts section** - Core ideas with explanations
-4. **Examples section** - Concrete illustrations (good vs bad when applicable)
-5. **Anti-patterns section** - What to avoid and WHY
+1. **Outer container** — Semantic XML tag matching the concept (optional but common)
+2. **Purpose section** — What this reference explains
+3. **Concepts section** — Core ideas with explanations
+4. **Examples section** — Concrete illustrations (good vs bad when applicable)
+5. **Anti-patterns section** — What to avoid and WHY
 
 ## Outer Container Pattern
 
@@ -45,7 +45,7 @@ References often use an outer XML container related to their topic:
 </principles>
 ```
 
-Not a strict requirement - use when it adds semantic clarity.
+Not a strict requirement — use when it adds semantic clarity.
 
 ## Teaching Patterns
 
@@ -95,7 +95,7 @@ References are lazy-loaded by workflows when conceptual context is needed:
 </required_reading>
 ```
 
-References should be self-contained - a workflow can load just one reference without needing others.
+References should be self-contained — a workflow can load just one reference without needing others.
 
 ## Key Principle
 

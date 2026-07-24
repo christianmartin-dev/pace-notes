@@ -1,8 +1,8 @@
 # PROJECT.md Template
 
-Template for `.paul/PROJECT.md` - the project's business context and requirements.
+Template for `.pace/PROJECT.md` — the project's business context and requirements.
 
-**Purpose:** Define what we're building, why it matters, and constraints. This is the "brief" that informs all planning. Init populates this from a type-adapted requirements walkthrough - instead of leaving placeholders, because plans built against real requirements produce better output.
+**Purpose:** Define what we're building, why it matters, and constraints. This is the "brief" that informs all planning. Init populates this from a type-adapted requirements walkthrough — instead of leaving placeholders, because plans built against real requirements produce better output.
 
 ---
 
@@ -37,10 +37,10 @@ Template for `.paul/PROJECT.md` - the project's business context and requirement
 ### Core [Features / Deliverables / Automation Scope]
 
 <!-- Label adapts by project type:
-     Application: "Core Features" - the 3-5 things users do in this app
-     Campaign: "Core Deliverables" - landing pages, emails, ad copy, etc.
-     Workflow: "Automation Scope" - what this automates and what triggers it
-     Other: "Core Deliverables" - primary outputs of this project -->
+     Application: "Core Features" — the 3-5 things users do in this app
+     Campaign: "Core Deliverables" — landing pages, emails, ad copy, etc.
+     Workflow: "Automation Scope" — what this automates and what triggers it
+     Other: "Core Deliverables" — primary outputs of this project -->
 
 - [item 1]
 - [item 2]
@@ -50,13 +50,13 @@ Template for `.paul/PROJECT.md` - the project's business context and requirement
 
 [Requirements that have been implemented and proven]
 
-- [x] [Requirement 1] - [version shipped]
+- [x] [Requirement 1] — [version shipped]
 
 ### Active (In Progress)
 
 [Requirements currently being worked on]
 
-- [ ] [Requirement 1] - [status/notes]
+- [ ] [Requirement 1] — [status/notes]
 
 ### Planned (Next)
 
@@ -66,9 +66,9 @@ Template for `.paul/PROJECT.md` - the project's business context and requirement
 
 ### Out of Scope
 
-[Explicitly excluded requirements - important for preventing scope creep]
+[Explicitly excluded requirements — important for preventing scope creep]
 
-- [Excluded feature 1] - [reason]
+- [Excluded feature 1] — [reason]
 
 ## Target Users
 
@@ -83,10 +83,10 @@ Template for `.paul/PROJECT.md` - the project's business context and requirement
 ## Context
 
 **Business Context:**
-[Relevant business information - market, partners, strategy]
+[Relevant business information — market, partners, strategy]
 
 **Technical Context:**
-[Relevant technical information - existing systems, integrations, constraints]
+[Relevant technical information — existing systems, integrations, constraints]
 
 ## Constraints
 
@@ -151,7 +151,7 @@ Template for `.paul/PROJECT.md` - the project's business context and requirement
 | Documentation | [URL] |
 
 ---
-*PROJECT.md - Updated when requirements or context change*
+*PROJECT.md — Updated when requirements or context change*
 *Last updated: [YYYY-MM-DD]*
 ```
 

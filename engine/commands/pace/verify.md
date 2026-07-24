@@ -4,7 +4,7 @@ description: Guide manual user acceptance testing of recently built features
 argument-hint: "[optional: phase or plan number, e.g., '4' or '04-02']"
 allowed-tools: [Read, Bash, Glob, Grep, Edit, Write, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/verify.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/verify.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Guide the user through manual acceptance testing of recently built features.
@@ -15,8 +15,8 @@ Guide the user through manual acceptance testing of recently built features.
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/verify-work.md
-@~/.claude/paul-framework/templates/UAT-ISSUES.md
+@engine/workflows/verify-work.md
+@engine/templates/UAT-ISSUES.md
 </execution_context>
 
 <context>
@@ -24,12 +24,14 @@ Scope: $ARGUMENTS (optional)
 - If provided: Test specific phase or plan (e.g., "4" or "04-02")
 - If not provided: Test most recently completed plan
 
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
-**Follow workflow: @~/.claude/paul-framework/workflows/verify-work.md**
+**Follow workflow: @engine/workflows/verify-work.md**
 
 The workflow implements:
 1. Identify test scope (specified or most recent SUMMARY)
@@ -47,15 +49,15 @@ The workflow implements:
 - [ ] Checklist generated based on deliverables
 - [ ] User guided through each test
 - [ ] All test results captured (pass/fail/partial/skip)
-- [ ] Any issues logged to `.paul/phases/XX-name/{plan}-UAT.md`
+- [ ] Any issues logged to `.pace/phases/XX-name/{plan}-UAT.md`
 - [ ] Summary presented with verdict
 - [ ] User knows next steps based on results
 </success_criteria>
 
 <anti_patterns>
 - Don't run automated tests (that's for CI/test suites)
-- Don't make assumptions about test results - USER reports outcomes
-- Don't skip the guidance - walk through each test
-- Don't dismiss minor issues - log everything user reports
-- Don't fix issues during testing - capture for later
+- Don't make assumptions about test results — USER reports outcomes
+- Don't skip the guidance — walk through each test
+- Don't dismiss minor issues — log everything user reports
+- Don't fix issues during testing — capture for later
 </anti_patterns>

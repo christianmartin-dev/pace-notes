@@ -1,25 +1,27 @@
 <purpose>
 Facilitate vision articulation before creating a milestone. Acts as a thinking partner to explore what the user wants to build, then creates MILESTONE-CONTEXT.md for handoff to create-milestone.
 
-**Philosophy:** Features first - everything else (scope, phases, constraints) derives from what the user wants to build.
+**Philosophy:** Features first — everything else (scope, phases, constraints) derives from what the user wants to build.
 </purpose>
 
 <when_to_use>
 - User completed previous milestone, considering what's next
 - User wants to think through scope before committing
 - User has rough ideas but needs to articulate them
-- Before /paul:milestone when planning is desired
+- Before the MILESTONE workflow when planning is desired
 </when_to_use>
 
 <loop_context>
 N/A - This is a pre-planning workflow, not a loop phase.
-After discussion, routes to /paul:milestone (create-milestone).
+After discussion, routes to the MILESTONE workflow (create-milestone).
 </loop_context>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/PROJECT.md (current requirements and progress)
-@.paul/MILESTONES.md (previous milestone accomplishments, if exists)
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/PROJECT.md (current requirements and progress)
+.pace/MILESTONES.md (previous milestone accomplishments, if exists)
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -78,12 +80,12 @@ This gives user context for the discussion.
 </step>
 
 <step name="explore_features">
-**The core question - features first:**
+**The core question — features first:**
 
 ```
 What do you want to build next?
 
-Don't worry about phases or structure yet - just describe the features,
+Don't worry about phases or structure yet — just describe the features,
 capabilities, or improvements you have in mind.
 
 (Examples: "Add milestone management", "Fix auth flow and add OAuth",
@@ -123,13 +125,13 @@ Confirm with user before proceeding.
 </step>
 
 <step name="write_context">
-Create `.paul/MILESTONE-CONTEXT.md`:
+Create `.pace/MILESTONE-CONTEXT.md`:
 
 ```markdown
 # Milestone Context
 
 **Generated:** {date}
-**Status:** Ready for /paul:milestone
+**Status:** Ready for MILESTONE
 
 ## Features to Build
 
@@ -158,12 +160,12 @@ Create `.paul/MILESTONE-CONTEXT.md`:
 
 ---
 
-*This file is temporary. It will be deleted after /paul:milestone creates the milestone.*
+*This file is temporary. It will be deleted after the MILESTONE workflow creates the milestone.*
 ```
 
 Display:
 ```
-Context saved to .paul/MILESTONE-CONTEXT.md
+Context saved to .pace/MILESTONE-CONTEXT.md
 
 This file persists across /clear so you can take a break if needed.
 ```
@@ -184,22 +186,22 @@ Phases: {phase_count}
 Context saved for handoff.
 
 ────────────────────────────────────────
-▶ NEXT: /paul:milestone
+▶ NEXT: MILESTONE
   Create the milestone structure from this context
 ────────────────────────────────────────
 
 Type "yes" to proceed, or continue discussing.
 ```
 
-**Accept:** "yes", "go", "create" → run `/paul:milestone`
+**Accept:** "yes", "go", "create" → run the MILESTONE workflow
 </step>
 
 </process>
 
 <output>
-- .paul/MILESTONE-CONTEXT.md created (handoff file)
+- .pace/MILESTONE-CONTEXT.md created (handoff file)
 - Features, scope, and phases articulated
-- Ready for /paul:milestone to consume
+- Ready for the MILESTONE workflow to consume
 </output>
 
 <success_criteria>
@@ -208,7 +210,7 @@ Type "yes" to proceed, or continue discussing.
 - [ ] Scope synthesized from features
 - [ ] Phase mapping suggested
 - [ ] MILESTONE-CONTEXT.md written
-- [ ] Clear handoff to /paul:milestone
+- [ ] Clear handoff to the MILESTONE workflow
 </success_criteria>
 
 <anti_patterns>
@@ -240,6 +242,6 @@ DO: Always write the file so /clear doesn't lose progress.
 - Ask: "What's the minimum viable version?"
 
 **User wants to skip discussion:**
-- Route directly to /paul:milestone
-- Note: "Going straight to milestone creation - no discussion context will be available"
+- Route directly to the MILESTONE workflow
+- Note: "Going straight to milestone creation — no discussion context will be available"
 </error_handling>

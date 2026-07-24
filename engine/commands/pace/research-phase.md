@@ -4,7 +4,7 @@ description: Research unknowns for a phase using subagents
 argument-hint: "<phase-number>"
 allowed-tools: [Read, Task, Bash, Write]
 ---
-<!-- Alias of ~/.claude/commands/paul/research-phase.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/research-phase.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Analyze a phase for unknowns and research them using subagents.
@@ -19,16 +19,18 @@ Analyze a phase for unknowns and research them using subagents.
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/research.md
-@~/.claude/paul-framework/references/subagent-criteria.md
+@engine/workflows/research.md
+@engine/references/subagent-criteria.md
 </execution_context>
 
 <context>
 Phase number: $ARGUMENTS (required)
 
-@.paul/PROJECT.md
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
@@ -89,7 +91,7 @@ Analyze the phase for research needs:
 PHASE UNKNOWNS ANALYSIS
 ════════════════════════════════════════
 
-Phase: {N} - {phase_name}
+Phase: {N} — {phase_name}
 
 Identified unknowns:
 1. {unknown_1} [{codebase|web}]
@@ -158,14 +160,14 @@ When all agents complete:
 
 1. Create research directory for phase:
    ```bash
-   mkdir -p .paul/phases/{NN}-{name}/research
+   mkdir -p .pace/phases/{NN}-{name}/research
    ```
 
 2. Save individual findings:
-   - `.paul/phases/{NN}-{name}/research/{unknown-slug}.md`
+   - `.pace/phases/{NN}-{name}/research/{unknown-slug}.md`
 
 3. Create consolidated RESEARCH.md:
-   - `.paul/phases/{NN}-{name}/RESEARCH.md`
+   - `.pace/phases/{NN}-{name}/RESEARCH.md`
    - Summarizes all findings
    - Links to individual research files
 
@@ -175,7 +177,7 @@ When all agents complete:
 PHASE RESEARCH COMPLETE
 ════════════════════════════════════════
 
-Phase: {N} - {phase_name}
+Phase: {N} — {phase_name}
 Unknowns researched: {count}
 
 Summary:
@@ -184,8 +186,8 @@ Summary:
 3. {unknown_3}: {key finding}
 
 Detailed findings:
-- .paul/phases/{NN}-{name}/RESEARCH.md (consolidated)
-- .paul/phases/{NN}-{name}/research/*.md (individual)
+- .pace/phases/{NN}-{name}/RESEARCH.md (consolidated)
+- .pace/phases/{NN}-{name}/research/*.md (individual)
 
 ────────────────────────────────────────
 Review the findings above. This research informs but does not

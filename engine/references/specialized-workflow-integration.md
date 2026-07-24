@@ -16,7 +16,7 @@ Users build specialized skills for their work (e.g., `/revops-expert` for persua
 - Knowledge about "which skills for which work" lives only in human memory
 
 ### The Solution
-Layered reinforcement through the Pace Notes loop:
+Layered reinforcement through the Plan-Apply-Unify loop:
 
 ```
 SPECIAL-FLOWS.md   →  "This project uses X, Y, Z skills"
@@ -159,10 +159,10 @@ When intentional deviation becomes the norm:
 ## Integration Points
 
 ### With Init
-During `/paul:init`, optionally configure specialized flows:
+During the init workflow, optionally configure specialized flows:
 - "Do you have specialized skills for this project?"
 - If yes, route to configuration workflow
-- If no, skip (can add later via `/paul:flows`)
+- If no, skip (can add later via the flows workflow)
 
 ### With UNIFY
 During UNIFY, audit skill usage:
@@ -176,7 +176,7 @@ Quick reference in PROJECT.md:
 ```markdown
 ## Specialized Flows
 
-See: .paul/SPECIAL-FLOWS.md
+See: .pace/SPECIAL-FLOWS.md
 
 Quick Reference:
 - /revops-expert → Persuasion copy, offers, CTAs

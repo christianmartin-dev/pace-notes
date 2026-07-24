@@ -66,7 +66,7 @@ Breaking any link in the chain produces false completion:
 - Skip the gate → "it should work" (hope, not evidence)
 - Run the gate but don't read output → "I ran it" (ritual, not verification)
 - Read output but grade the diff against the spec by hand → "tests pass" (a human-style judgment call is not a deterministic result)
-- Trust a prior gate run from memory → "I checked it" (stale check - re-run it fresh)
+- Trust a prior gate run from memory → "I checked it" (stale check — re-run it fresh)
 
 **Anti-rationalization reference:**
 
@@ -79,7 +79,7 @@ Breaking any link in the chain produces false completion:
 | "This is a minor deviation" | Log it explicitly | Minor deviations compound into drift |
 | "I'm confident it works" | Run it and prove it | Confidence without evidence is the #1 cause of false completions |
 
-This table is the canonical reference. It is embedded inline in the APPLY phase qualify step for operational enforcement. No model self-review of its own diff appears anywhere in the apply path - status is decided by gate exit codes only.
+This table is the canonical reference. It is embedded inline in the APPLY phase qualify step for operational enforcement. No model self-review of its own diff appears anywhere in the apply path — status is decided by gate exit codes only.
 
 </evidence_before_claims>
 
@@ -93,7 +93,7 @@ Plans must complete within reasonable context usage.
 - 50-70% context: Degrading quality
 - 70%+ context: Poor quality
 
-**Solution:** Target 2-3 tasks per plan - instead of larger plans, because quality degrades past 50% context usage and splitting preserves peak output per token.
+**Solution:** Target 2-3 tasks per plan — instead of larger plans, because quality degrades past 50% context usage and splitting preserves peak output per token.
 - Each plan independently executable
 - Target ~50% context per plan (40% for TDD plans)
 </scope_control>
@@ -146,7 +146,7 @@ NEVER include:
 - Change management processes
 - Documentation for documentation's sake
 
-If it sounds like corporate PM theater, delete it - instead of keeping it "just in case", because unnecessary ceremony consumes tokens without producing value.
+If it sounds like corporate PM theater, delete it — instead of keeping it "just in case", because unnecessary ceremony consumes tokens without producing value.
 </anti_enterprise>
 
 </principles>

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Deterministic gate runner - the per-task Qualify layer.
+"""Deterministic gate runner — the per-task Qualify layer.
 
-Reads [[gate]] entries from a project's paul.toml (see
-@engine/templates/paul.toml for the schema: name, run, required, and
+Reads [[gate]] entries from a project's pace.toml (see
+@engine/templates/pace.toml for the schema: name, run, required, and
 optional expect_exit), runs each gate command, and maps the results to the
-Pace Notes status vocabulary (DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED -
+PDS status vocabulary (DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED —
 see @forge/references/done-when-format.md). Consumed by
 @engine/workflows/verify-work.md's deterministic layer.
 
 A gate passes when its exit code equals expect_exit (default 0). Negative
-tests - contracts whose correct behavior is a non-zero exit, like a
-validation gate that must reject bad input with exit 1 - set expect_exit
+tests — contracts whose correct behavior is a non-zero exit, like a
+validation gate that must reject bad input with exit 1 — set expect_exit
 accordingly instead of weakening the tool under test. Commands run under
 bash (not sh) so done_when Check lines using process substitution
 (`diff <(...) ...`) execute verbatim.
@@ -21,7 +21,7 @@ Stdlib-only, no third-party imports. Mapping is deterministic and total:
   only non-required gates fail          -> DONE_WITH_CONCERNS    exit 0
   any required gate fails               -> BLOCKED               exit 1
   no [[gate]] entries, unparseable
-  paul.toml, or a gate command not
+  pace.toml, or a gate command not
   found                                 -> NEEDS_CONTEXT          exit 2
 
 NEEDS_CONTEXT never resolves to a silent pass.
@@ -50,21 +50,21 @@ EXIT_BLOCKED = 1
 EXIT_NEEDS_CONTEXT = 2
 
 
-def load_gates(paul_path: Path):
+def load_gates(manifest_path: Path):
     """Return (gates, error). error is a NEEDS_CONTEXT reason, or None."""
-    if not paul_path.exists():
+    if not manifest_path.exists():
         # WHERE-I-LOOKED, in full: a wrong-cwd run with the relative default
         # must be diagnosable from this line alone, never a bare relative
         # path that reads the same from every directory.
         return None, (
-            f"paul.toml not found at {paul_path.absolute()} "
-            f"(cwd: {Path.cwd()}; pass --paul an absolute path)"
+            f"pace.toml not found at {manifest_path.absolute()} "
+            f"(cwd: {Path.cwd()}; pass --manifest an absolute path)"
         )
 
     try:
-        data = tomllib.loads(paul_path.read_text(encoding="utf-8"))
+        data = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as exc:
-        return None, f"unparseable paul.toml: {exc}"
+        return None, f"unparseable pace.toml: {exc}"
 
     gates = data.get("gate", [])
     if not gates:
@@ -101,7 +101,7 @@ def run_gate(entry):
         exit_code = proc.returncode
         output = proc.stdout or ""
     except OSError as exc:
-        # The shell itself could not be launched - treat like command-not-found.
+        # The shell itself could not be launched — treat like command-not-found.
         exit_code = CMD_NOT_FOUND_EXIT
         output = str(exc)
 
@@ -133,8 +133,8 @@ def self_test() -> int:
             code = main(argv)
         return buf.getvalue(), code
 
-    # Case 1 (BQ-13b): wrong_cwd_names_location - running with the default
-    # relative --paul from a directory with no manifest must say WHERE it
+    # Case 1 (BQ-13b): wrong_cwd_names_location — running with the default
+    # relative --manifest from a directory with no manifest must say WHERE it
     # looked (absolute path + cwd), never a bare relative path. NEEDS_CONTEXT
     # from the wrong cwd was previously indistinguishable from a genuinely
     # missing manifest.
@@ -142,7 +142,7 @@ def self_test() -> int:
     old_cwd = os.getcwd()
     try:
         os.chdir(scratch)
-        looked_at = str(Path.cwd() / ".paul" / "paul.toml")
+        looked_at = str(Path.cwd() / ".pace" / "pace.toml")
         out, code = run_main([])
     finally:
         os.chdir(old_cwd)
@@ -155,26 +155,26 @@ def self_test() -> int:
     )
     record("wrong_cwd_names_location", wrong_cwd_ok, f"out={out!r} code={code}")
 
-    # Case 2: normal_done - a manifest with one passing gate maps to DONE.
+    # Case 2: normal_done — a manifest with one passing gate maps to DONE.
     scratch = Path(tempfile.mkdtemp(prefix="gate-runner-selftest-"))
-    manifest = scratch / "paul.toml"
+    manifest = scratch / "pace.toml"
     manifest.write_text(
         '[[gate]]\nname = "always-passes"\nrun = "true"\nrequired = true\n',
         encoding="utf-8",
     )
-    out2, code2 = run_main(["--paul", str(manifest)])
+    out2, code2 = run_main(["--manifest", str(manifest)])
     record(
         "normal_done",
         code2 == EXIT_DONE and "STATUS: DONE" in out2,
         f"out={out2!r} code={code2}",
     )
 
-    # Case 3: required_fail_blocked - a failing required gate maps to BLOCKED.
+    # Case 3: required_fail_blocked — a failing required gate maps to BLOCKED.
     manifest.write_text(
         '[[gate]]\nname = "always-fails"\nrun = "false"\nrequired = true\n',
         encoding="utf-8",
     )
-    out3, code3 = run_main(["--paul", str(manifest)])
+    out3, code3 = run_main(["--manifest", str(manifest)])
     record(
         "required_fail_blocked",
         code3 == EXIT_BLOCKED and "STATUS: BLOCKED" in out3,
@@ -192,17 +192,17 @@ def main(argv=None):
     if "--self-test" in args_list:
         return self_test()
     parser = argparse.ArgumentParser(
-        description="Run [[gate]] commands from a paul.toml manifest and print a STATUS line."
+        description="Run [[gate]] commands from a pace.toml manifest and print a STATUS line."
     )
     parser.add_argument(
-        "--paul",
-        default=".paul/paul.toml",
-        help="Path to paul.toml (default: .paul/paul.toml)",
+        "--manifest",
+        default=".pace/pace.toml",
+        help="Path to pace.toml (default: .pace/pace.toml)",
     )
     args = parser.parse_args(args_list)
 
-    paul_path = Path(args.paul)
-    gates, error = load_gates(paul_path)
+    manifest_path = Path(args.manifest)
+    gates, error = load_gates(manifest_path)
 
     if error is not None:
         print(f"NEEDS_CONTEXT: {error}")

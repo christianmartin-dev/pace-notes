@@ -4,7 +4,7 @@ Define a new milestone in the project. Creates milestone structure in ROADMAP.md
 
 <when_to_use>
 - User explicitly requests new milestone
-- Triggered after /paul:discuss-milestone (reads context)
+- Triggered after the DISCUSS-MILESTONE workflow (reads context)
 - Project completed previous milestone, needs next
 - Starting fresh project milestone planning
 </when_to_use>
@@ -15,9 +15,11 @@ After create-milestone, project is ready for first phase PLAN.
 </loop_context>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/ROADMAP.md
-@.paul/MILESTONE-CONTEXT.md (if exists)
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/ROADMAP.md
+.pace/MILESTONE-CONTEXT.md (if exists)
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -30,7 +32,7 @@ After create-milestone, project is ready for first phase PLAN.
 <step name="load_context" priority="first">
 1. Check for MILESTONE-CONTEXT.md:
    ```bash
-   cat .paul/MILESTONE-CONTEXT.md 2>/dev/null
+   cat .pace/MILESTONE-CONTEXT.md 2>/dev/null
    ```
 
 2. **If found:**
@@ -106,7 +108,7 @@ Read current ROADMAP.md and update:
    ### Phase {N}: {name}
 
    Focus: {description}
-   Plans: TBD (defined during /paul:plan)
+   Plans: TBD (defined during PLAN)
    ```
 
 4. **Update footer timestamp**
@@ -116,7 +118,7 @@ Read current ROADMAP.md and update:
 For each phase in the new milestone:
 
 ```bash
-mkdir -p .paul/phases/{NN}-{name-slug}
+mkdir -p .pace/phases/{NN}-{name-slug}
 ```
 
 Where:
@@ -135,7 +137,7 @@ Update STATE.md:
    Phase: {first_phase_number} of {total} ({first_phase_name})
    Plan: Not started
    Status: Ready to plan
-   Last activity: {timestamp} - Milestone created
+   Last activity: {timestamp} — Milestone created
    ```
 
 2. **Progress:**
@@ -161,20 +163,20 @@ Update STATE.md:
 
    Last session: {timestamp}
    Stopped at: Milestone created, ready to plan
-   Next action: /paul:plan for Phase {first_phase_number}
-   Resume file: .paul/ROADMAP.md
+   Next action: PLAN Phase {first_phase_number}
+   Resume file: .pace/ROADMAP.md
    ```
 </step>
 
-<step name="sync_paul_json">
-**Sync satellite manifest (paul.json):**
+<step name="sync_pace_json">
+**Sync satellite manifest (pace.json):**
 
-1. Check if `.paul/paul.json` exists:
+1. Check if `.pace/pace.json` exists:
    ```bash
-   ls .paul/paul.json 2>/dev/null
+   ls .pace/pace.json 2>/dev/null
    ```
 2. If not found: skip silently (pre-v1.1 project)
-3. If found: read current paul.json and update:
+3. If found: read current pace.json and update:
    - `milestone.name` → new milestone name
    - `milestone.version` → new milestone version
    - `milestone.status` → "in_progress"
@@ -185,7 +187,7 @@ Update STATE.md:
    - `loop.plan` → null
    - `loop.position` → "IDLE"
    - `timestamps.updated_at` → current ISO timestamp
-4. Write updated paul.json back
+4. Write updated pace.json back
 </step>
 
 <step name="cleanup_context">
@@ -193,12 +195,12 @@ Update STATE.md:
 
 Delete the handoff file:
 ```bash
-rm .paul/MILESTONE-CONTEXT.md
+rm .pace/MILESTONE-CONTEXT.md
 ```
 
 Display: "Cleaned up milestone context handoff."
 
-**Note:** This file is temporary - its job is done once milestone is created.
+**Note:** This file is temporary — its job is done once milestone is created.
 </step>
 
 <step name="offer_next">
@@ -214,15 +216,15 @@ Theme: {milestone_theme}
 Phases: {phase_count}
 
 Created:
-  .paul/phases/{phase-1-slug}/     ✓
-  .paul/phases/{phase-2-slug}/     ✓
-  .paul/phases/{phase-N-slug}/     ✓
+  .pace/phases/{phase-1-slug}/     ✓
+  .pace/phases/{phase-2-slug}/     ✓
+  .pace/phases/{phase-N-slug}/     ✓
 
 ROADMAP.md updated ✓
 STATE.md updated ✓
 
 ────────────────────────────────────────
-▶ NEXT: /paul:plan
+▶ NEXT: PLAN
   Begin planning Phase {first_phase_number}: {first_phase_name}
 ────────────────────────────────────────
 
@@ -236,10 +238,10 @@ Type "yes" to proceed, or ask questions first.
 
 <output>
 - ROADMAP.md updated with new milestone section
-- Phase directories created in .paul/phases/
+- Phase directories created in .pace/phases/
 - STATE.md updated with new position
 - MILESTONE-CONTEXT.md deleted (if existed)
-- Clear routing to /paul:plan
+- Clear routing to the PLAN workflow
 </output>
 
 <success_criteria>
@@ -264,5 +266,5 @@ Type "yes" to proceed, or ask questions first.
 
 **ROADMAP.md missing:**
 - Create basic structure
-- Or route to /paul:init if project not initialized
+- Or route to the INIT workflow if the project is not initialized
 </error_handling>

@@ -1,6 +1,6 @@
 # Testing Patterns Template
 
-Template for `.paul/codebase/TESTING.md` - captures test framework and patterns.
+Template for `.pace/codebase/TESTING.md` - captures test framework and patterns.
 
 **Purpose:** Document how tests are written and run. Guide for adding tests that match existing patterns.
 
@@ -123,7 +123,7 @@ function createTestUser(overrides?: Partial<User>): User {
   return {
     id: 'test-id',
     name: 'Test User',
-    email: '<redacted>',
+    email: 'test@example.com',
     ...overrides
   };
 }

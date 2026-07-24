@@ -2,7 +2,7 @@
 name: pace:help
 description: Show available Pace Notes commands and usage guide
 ---
-<!-- Alias of ~/.claude/commands/paul/help.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/help.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Display the complete Pace Notes command reference.
@@ -18,7 +18,7 @@ Output ONLY the reference content below. Do NOT add:
 <reference>
 # Pace Notes Command Reference
 
-**Pace Notes** is a structured AI-assisted development framework for Claude Code built around the Plan-Apply-Unify loop.
+The Plan-Apply-Unify loop is a structured AI-assisted development framework for Claude Code.
 
 ## The Loop
 
@@ -62,7 +62,7 @@ Every unit of work follows this cycle:
 ### `/pace:init`
 Initialize Pace Notes in a project.
 
-- Creates `.paul/` directory structure
+- Creates `.pace/` directory structure
 - Creates PROJECT.md, STATE.md, ROADMAP.md
 - Prompts for project context and phases
 - Optionally configures integrations (SonarQube, etc.)
@@ -94,7 +94,7 @@ Execute an approved PLAN.md file.
 - Reports completion and prompts for UNIFY
 
 Usage: `/pace:apply`
-Usage: `/pace:apply .paul/phases/01-foundation/01-01-PLAN.md`
+Usage: `/pace:apply .pace/phases/01-foundation/01-01-PLAN.md`
 
 ---
 
@@ -108,7 +108,7 @@ Reconcile plan vs actual and close the loop.
 - **Required** - never skip this step
 
 Usage: `/pace:unify`
-Usage: `/pace:unify .paul/phases/01-foundation/01-01-PLAN.md`
+Usage: `/pace:unify .pace/phases/01-foundation/01-01-PLAN.md`
 
 ---
 
@@ -149,7 +149,7 @@ Restore context from handoff and continue work.
 - Archives consumed handoffs
 
 Usage: `/pace:resume`
-Usage: `/pace:resume .paul/HANDOFF-context.md`
+Usage: `/pace:resume .pace/HANDOFF-context.md`
 
 ---
 
@@ -369,7 +369,7 @@ Run enterprise-grade architectural audit on a plan.
 - Optional: enabled via `enterprise_plan_audit` in config
 
 Usage: `/pace:audit`
-Usage: `/pace:audit .paul/phases/20-ai-schema/20-01-PLAN.md`
+Usage: `/pace:audit .pace/phases/20-ai-schema/20-01-PLAN.md`
 
 ---
 
@@ -387,7 +387,7 @@ Usage: `/pace:plan-fix`
 ## Files & Structure
 
 ```
-.paul/
+.pace/
 ├── PROJECT.md           # Project context and value prop
 ├── ROADMAP.md           # Phase breakdown and milestones
 ├── STATE.md             # Loop position and session state
@@ -516,11 +516,11 @@ Completion checks
 ## Getting Help
 
 - Run `/pace:progress` to see where you are and what to do next
-- Read `.paul/PROJECT.md` for project context
-- Read `.paul/STATE.md` for current position
-- Check `.paul/ROADMAP.md` for phase overview
+- Read `.pace/PROJECT.md` for project context
+- Read `.pace/STATE.md` for current position
+- Check `.pace/ROADMAP.md` for phase overview
 
 ---
 
-*Pace Notes v1.3.0 | 28 commands | Last updated: 2026-07-13*
+*Pace Notes Framework v0.4+ | 28 commands | Last updated: 2026-01-29*
 </reference>

@@ -47,20 +47,22 @@ Pace Notes uses context brackets to adapt behavior based on remaining capacity:
 ```markdown
 <!-- GOOD: Targeted loading -->
 <context>
-@.paul/STATE.md
-@app/models/user.ts  (the specific file being modified - path relative to the project's own source root, not the engine)
+Read these from the project root at execution time:
+.pace/STATE.md
+app/models/user.ts  (the specific file being modified — path relative to the project's own source root, not the engine)
 </context>
 
 <!-- BAD: Kitchen sink -->
 <context>
-@.paul/PROJECT.md
-@.paul/ROADMAP.md
-@.paul/STATE.md
-@.paul/phases/01-foundation/01-01-SUMMARY.md
-@.paul/phases/01-foundation/01-02-SUMMARY.md
-@app/models/user.ts
-@app/models/product.ts
-@app/api/routes.ts
+Read these from the project root at execution time:
+.pace/PROJECT.md
+.pace/ROADMAP.md
+.pace/STATE.md
+.pace/phases/01-foundation/01-01-SUMMARY.md
+.pace/phases/01-foundation/01-02-SUMMARY.md
+app/models/user.ts
+app/models/product.ts
+app/api/routes.ts
 </context>
 ```
 
@@ -69,11 +71,13 @@ When referencing prior work:
 
 ```markdown
 <!-- GOOD: Reference summary -->
-@.paul/phases/01-foundation/01-01-SUMMARY.md
+Read these from the project root at execution time:
+.pace/phases/01-foundation/01-01-SUMMARY.md
 
 <!-- AVOID: Full plan + summary -->
-@.paul/phases/01-foundation/01-01-PLAN.md
-@.paul/phases/01-foundation/01-01-SUMMARY.md
+Read these from the project root at execution time:
+.pace/phases/01-foundation/01-01-PLAN.md
+.pace/phases/01-foundation/01-01-SUMMARY.md
 ```
 
 Summaries capture what was built. Plans capture what was intended. After completion, the summary is more useful.
@@ -152,7 +156,7 @@ Always updated. Minimal but sufficient for quick resume:
 Last session: 2026-01-28 11:15
 Stopped at: Phase 3, Plan 01, Task 2 complete
 Next action: Create context-management.md reference
-Resume file: .paul/phases/03-references-layer/03-01-PLAN.md
+Resume file: .pace/phases/03-references-layer/03-01-PLAN.md
 Resume context:
 - Task 1 complete (checkpoints.md, plan-format.md created)
 - Task 2 in progress
@@ -160,7 +164,7 @@ Resume context:
 ```
 
 ### HANDOFF.md Document
-For zero-context sessions or complex multi-session work. Created by `/paul:pause`:
+For zero-context sessions or complex multi-session work. Created by the pause workflow:
 
 - Self-contained entry point (assumes no prior context)
 - What was accomplished this session
@@ -176,11 +180,11 @@ For zero-context sessions or complex multi-session work. Created by `/paul:pause
 
 ### Session Commands
 
-| Command | Purpose |
-|---------|---------|
-| `/paul:pause` | Create HANDOFF, update STATE, prepare for break |
-| `/paul:resume` | Restore context from HANDOFF/STATE, suggest next action |
-| `/paul:progress` | Mid-session check, suggests ONE next action |
+| Workflow | Purpose |
+|----------|---------|
+| pause | Create HANDOFF, update STATE, prepare for break |
+| resume | Restore context from HANDOFF/STATE, suggest next action |
+| progress | Mid-session check, suggests ONE next action |
 
 ## Anti-Patterns
 

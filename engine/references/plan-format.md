@@ -53,10 +53,11 @@ autonomous: true
 </objective>
 
 <context>
-@.paul/PROJECT.md
-@.paul/ROADMAP.md
-@.paul/STATE.md
-@relevant/source/files.ts
+Read these from the project root at execution time:
+.pace/PROJECT.md
+.pace/ROADMAP.md
+.pace/STATE.md
+relevant/source/files.ts
 </context>
 
 <acceptance_criteria>

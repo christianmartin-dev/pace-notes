@@ -1,6 +1,6 @@
 # Fixture: a required gate fails.
 #
-# Exercises verify/scripts/gate-runner.py acceptance criterion 1 -
+# Exercises verify/scripts/gate-runner.py acceptance criterion 1 —
 # STATUS: BLOCKED naming the failed gate, exit 1.
 
 [[gate]]

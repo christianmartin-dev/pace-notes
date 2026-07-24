@@ -68,7 +68,7 @@ Ensure sonarqube MCP is configured in Claude Code:
 
 ### Step 1: Enable in Pace Notes Config
 
-Edit `.paul/config.md`:
+Edit `.pace/config.md`:
 
 ```yaml
 sonarqube:
@@ -96,11 +96,6 @@ mcp__sonarqube__sonar_scan
   project_path: "/path/to/project"
 ```
 
-Or use the Pace Notes workflow:
-```
-/paul:quality-gate
-```
-
 ### Step 4: Verify Integration
 
 Check that scan completed:
@@ -113,11 +108,12 @@ mcp__sonarqube__sonar_get_metrics
 
 ## Usage Patterns
 
-### Manual Scan via Workflow
+### Manual Scan
 
-Run quality checks anytime:
+Run quality checks anytime via the SonarQube MCP server:
 ```
-/paul:quality-gate
+mcp__sonarqube__sonar_scan
+  project_path: [absolute path to project]
 ```
 
 This will:
@@ -166,7 +162,7 @@ Returns: file, line, message, severity for each issue
 
 ### CONCERNS.md Auto-Population
 
-The quality-gate workflow updates `.paul/codebase/CONCERNS.md`:
+The quality-gate workflow updates `.pace/codebase/CONCERNS.md`:
 
 ```markdown
 ## SonarQube Analysis
@@ -211,7 +207,7 @@ Compare scans over time:
 
 ### "SonarQube not enabled"
 
-Check `.paul/config.md` has:
+Check `.pace/config.md` has:
 ```yaml
 sonarqube:
   enabled: true
@@ -220,7 +216,7 @@ sonarqube:
 ### "Project not found"
 
 Ensure project_key matches between:
-- `.paul/config.md`
+- `.pace/config.md`
 - `sonar-project.properties`
 - SonarQube server
 

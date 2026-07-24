@@ -15,8 +15,10 @@ Next phase: UNIFY (after execution completes)
 </loop_context>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/phases/{phase}/{plan}-PLAN.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/phases/{phase}/{plan}-PLAN.md
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -29,7 +31,7 @@ Next phase: UNIFY (after execution completes)
 
 <step name="validate_approval" priority="first">
 1. Confirm user has explicitly approved the plan
-   - Do NOT assume approval - instead, look for an explicit signal ("approved", "execute", "go ahead"), because executing on assumed approval may implement against flawed assumptions that approval review would have caught
+   - Do NOT assume approval — instead, look for an explicit signal ("approved", "execute", "go ahead"), because executing on assumed approval may implement against flawed assumptions that approval review would have caught
    - If approval unclear: Ask "Plan ready at [path]. Approve execution?" and wait
 2. Read STATE.md to verify:
    - Loop position shows PLAN complete
@@ -81,9 +83,24 @@ Next phase: UNIFY (after execution completes)
         - Proceed with warning
    c. If all required skills loaded:
       - Display: "All required skills loaded"
-      - Proceed to execute_tasks
+      - Proceed to sync_pace_json
 
 **This check runs BEFORE any task execution, ensuring skills are in place.**
+</step>
+
+<step name="sync_pace_json">
+**Sync satellite manifest (pace.json):**
+
+1. Check if `.pace/pace.json` exists:
+   ```bash
+   ls .pace/pace.json 2>/dev/null
+   ```
+2. If not found: skip silently (pre-v1.1 project)
+3. If found: read current pace.json and update:
+   - `loop.position` → "APPLY"
+   - `timestamps.updated_at` → current ISO timestamp
+   - If `loop.plan` is null, backfill it from the loaded plan's frontmatter `phase` and `plan` fields (for example, "13-01")
+4. Write updated pace.json back
 </step>
 
 <step name="execute_tasks">
@@ -91,14 +108,14 @@ Next phase: UNIFY (after execution completes)
 
 ---
 
-**AUTO TASKS - E/Q Loop:**
+**AUTO TASKS — E/Q Loop:**
 
 **1. EXECUTE**
 - Log task start: "Task N: [name]"
 - Execute <action> content:
   - Create/modify files specified in <files>
   - Follow specific instructions
-  - Respect boundaries - instead of rationalizing "just this once" modifications to protected files, because boundary violations cascade into untraceable changes that break future plans
+  - Respect boundaries — instead of rationalizing "just this once" modifications to protected files, because boundary violations cascade into untraceable changes that break future plans
 
 **2. ATTEMPT CHECK**
 Before qualifying, confirm the task was actually attempted:
@@ -106,20 +123,20 @@ Before qualifying, confirm the task was actually attempted:
 | Outcome | When to Use | What Happens Next |
 |---|---|---|
 | **ATTEMPTED** | Files were created/modified per <action> | Run the deterministic Qualify gate (step 3) |
-| **NEEDS_CONTEXT** | Could not attempt - missing information not in the plan or accessible files | Pause. Surface exactly what's missing. Wait for user |
-| **BLOCKED** | Could not attempt - structural impediment (permissions, missing dependency, broken environment) | Stop. Report what was attempted, what blocks, what help is needed |
+| **NEEDS_CONTEXT** | Could not attempt — missing information not in the plan or accessible files | Pause. Surface exactly what's missing. Wait for user |
+| **BLOCKED** | Could not attempt — structural impediment (permissions, missing dependency, broken environment) | Stop. Report what was attempted, what blocks, what help is needed |
 
-DONE and DONE_WITH_CONCERNS are never self-assigned here - they are gate outcomes only, decided in step 3.
+DONE and DONE_WITH_CONCERNS are never self-assigned here — they are gate outcomes only, decided in step 3.
 
 **Rules:**
-- NEEDS_CONTEXT is not failure - it's honest communication that prevents wasted work on wrong assumptions
-- BLOCKED must include specifics (what was attempted, what blocks, what help is needed) - instead of a vague "I'm stuck", because specificity enables the user to unblock you efficiently
+- NEEDS_CONTEXT is not failure — it's honest communication that prevents wasted work on wrong assumptions
+- BLOCKED must include specifics (what was attempted, what blocks, what help is needed) — instead of a vague "I'm stuck", because specificity enables the user to unblock you efficiently
 
-**3. QUALIFY (deterministic gate - runs after every ATTEMPTED task)**
+**3. QUALIFY (deterministic gate — runs after every ATTEMPTED task)**
 
-⚠️ **The qualify step is tool output only. The builder never grades its own diff - status is decided by exit codes and gate output, not by re-reading the work and judging whether it looks right.**
+⚠️ **The qualify step is tool output only. The builder never grades its own diff — status is decided by exit codes and gate output, not by re-reading the work and judging whether it looks right.**
 
-   a. **Run the task's `<verify>` command** - its exit code and full output are the record.
+   a. **Run the task's `<verify>` command** — its exit code and full output are the record.
       - Execute the exact command specified
       - Read complete output
       - Check exit code
@@ -130,13 +147,13 @@ DONE and DONE_WITH_CONCERNS are never self-assigned here - they are gate outcome
       - Type-checker
       - Build/compile step
 
-   c. **Map results to status - exit codes and gate output only, no judgment of the diff:**
+   c. **Map results to status — exit codes and gate output only, no judgment of the diff:**
 
       | Gate outcome | Status |
       |---|---|
       | `<verify>` and all configured gates exit clean | DONE |
       | `<verify>` and all configured gates pass, but a gate reports non-blocking findings (lint warning, deprecation notice, coverage dip under threshold) | DONE_WITH_CONCERNS |
-      | A configured gate cannot run - command not configured, target ambiguous, dependency missing | NEEDS_CONTEXT |
+      | A configured gate cannot run — command not configured, target ambiguous, dependency missing | NEEDS_CONTEXT |
       | `<verify>` or any configured gate fails (non-zero exit, failing test, compile error) | BLOCKED (see retry below) |
 
    d. **If BLOCKED:**
@@ -159,24 +176,24 @@ DONE and DONE_WITH_CONCERNS are never self-assigned here - they are gate outcome
 
    e. **If NEEDS_CONTEXT:** Pause. Ask the user for the missing verification command, credential, or target. Do not guess a gate into passing.
 
-   f. **Security Tax - mutation spot-check:** a failing test can never be deleted or weakened to force a DONE; periodically confirm the gate still catches the failure it claims to catch.
+   f. **Security Tax — mutation spot-check:** a failing test can never be deleted or weakened to force a DONE; periodically confirm the gate still catches the failure it claims to catch.
 
 **Before claiming any task is complete, check yourself:**
 
 | If you're thinking... | STOP. Instead... | Because... |
 |---|---|---|
-| "Should work now" | Run the verify command and read its output | Confidence is not evidence - you must see proof before claiming success |
-| "I already checked this" | Re-run the gate, fresh | Memory of a prior run is not verification - stale output proves nothing |
-| "It's close enough" | Let the gate's exit code decide | "Close" is not in the gate's vocabulary - it only reports pass or fail |
-| "The test passes" | Also run lint/type-check/build | A green test alone is not the full gate - other configured checks can still fail |
-| "This is a minor deviation" | Log it explicitly | Minor deviations compound into drift - UNIFY needs accurate records to reconcile |
+| "Should work now" | Run the verify command and read its output | Confidence is not evidence — you must see proof before claiming success |
+| "I already checked this" | Re-run the gate, fresh | Memory of a prior run is not verification — stale output proves nothing |
+| "It's close enough" | Let the gate's exit code decide | "Close" is not in the gate's vocabulary — it only reports pass or fail |
+| "The test passes" | Also run lint/type-check/build | A green test alone is not the full gate — other configured checks can still fail |
+| "This is a minor deviation" | Log it explicitly | Minor deviations compound into drift — UNIFY needs accurate records to reconcile |
 | "I'm confident it works" | Run it and prove it | Confidence without evidence is the #1 cause of false completion claims |
 
 **4. HANDLE NEEDS_CONTEXT**
 - Present what's missing clearly and specifically
 - Ask user for the missing information
 - When provided, re-execute the task from step 1
-- Do NOT guess or fill in gaps with assumptions - instead ask, because wrong assumptions produce work that needs to be thrown away
+- Do NOT guess or fill in gaps with assumptions — instead ask, because wrong assumptions produce work that needs to be thrown away
 
 **5. HANDLE BLOCKED**
 - Present clearly: what was attempted, what's blocking, what kind of help is needed
@@ -214,9 +231,9 @@ DONE and DONE_WITH_CONCERNS are never self-assigned here - they are gate outcome
    ```
 3. Wait for user response
 4. **On "approved":** continue to next task
-5. **On issues reported - DIAGNOSTIC CLASSIFICATION:**
+5. **On issues reported — DIAGNOSTIC CLASSIFICATION:**
 
-   Do NOT immediately attempt to fix. First, classify the root cause - instead of patching blindly, because the wrong fix layer wastes loops and produces fragile patches:
+   Do NOT immediately attempt to fix. First, classify the root cause — instead of patching blindly, because the wrong fix layer wastes loops and produces fragile patches:
 
    ```
    ════════════════════════════════════════
@@ -225,9 +242,9 @@ DONE and DONE_WITH_CONCERNS are never self-assigned here - they are gate outcome
 
    Before fixing, let's classify the root cause:
 
-   [1] Intent issue - I need to build something different than what was planned
-   [2] Spec issue - The plan was missing something or got it wrong
-   [3] Code issue - The plan was right, the implementation doesn't match
+   [1] Intent issue — I need to build something different than what was planned
+   [2] Spec issue — The plan was missing something or got it wrong
+   [3] Code issue — The plan was right, the implementation doesn't match
 
    This determines how we fix it.
    ════════════════════════════════════════
@@ -237,14 +254,14 @@ DONE and DONE_WITH_CONCERNS are never self-assigned here - they are gate outcome
 
    **Intent (1):** "Let's re-plan this phase with updated intent."
    - Archive current plan: rename with `_superseded` suffix
-   - Route to `/paul:plan` for same phase with updated intent
-   - Do NOT patch - the spec itself was wrong
+   - Route to PLAN for same phase with updated intent
+   - Do NOT patch — the spec itself was wrong
 
    **Spec (2):** "The plan needs updating before we patch code."
    - Identify which ACs or tasks need revision
    - Present the spec-level changes needed
    - Generate targeted fix plan that updates ACs/tasks FIRST, then fixes code
-   - This is different from just patching - the plan was wrong, not just the code
+   - This is different from just patching — the plan was wrong, not just the code
 
    **Code (3):** Standard fix-in-place (existing behavior)
    - The plan was correct, implementation needs fixing
@@ -271,7 +288,7 @@ DONE and DONE_WITH_CONCERNS are never self-assigned here - they are gate outcome
    ```
 3. Wait for user selection
 4. **Record decision to STATE.md:**
-   - Open `.paul/STATE.md`
+   - Open `.pace/STATE.md`
    - Find `### Decisions` under `## Accumulated Context`
    - Add row: `| [date]: [Decision summary] | Phase [N] | [Impact on work] |`
 5. Continue with chosen direction
@@ -336,7 +353,7 @@ After all tasks attempted:
 
    [1] Yes, run UNIFY | [2] Pause here
    ```
-4. **Accept quick inputs:** "1", "yes", "continue", "go" → run `/paul:unify [plan-path]`
+4. **Accept quick inputs:** "1", "yes", "continue", "go" → run the UNIFY workflow [plan-path]
 </step>
 
 </process>
@@ -353,43 +370,43 @@ After all tasks attempted:
 - Ask user to confirm plan location
 
 **Boundary violation attempted:**
-- Stop immediately - instead of rationalizing the change, because boundary violations create untraceable modifications that break the audit trail
+- Stop immediately — instead of rationalizing the change, because boundary violations create untraceable modifications that break the audit trail
 - Report which boundary would be violated
 - Do not modify protected files
 
 **Verification command fails:**
 - Report the failure with specific output
 - Offer retry/skip/stop options
-- Do not mark task as complete - instead of "it probably works", because a failed verify is evidence of a problem, not an inconvenience to ignore
+- Do not mark task as complete — instead of "it probably works", because a failed verify is evidence of a problem, not an inconvenience to ignore
 
 **Checkpoint timeout:**
 - Remind user checkpoint is waiting
-- Do not proceed without response - instead of assuming approval, because unverified work compounds into technical debt
+- Do not proceed without response — instead of assuming approval, because unverified work compounds into technical debt
 - Offer to save state and continue later
 </error_handling>
 
 <anti_patterns>
 **Assuming approval:**
-Do NOT start APPLY without explicit user approval - instead wait for clear signal, because plans may contain incorrect assumptions that the approval step would catch.
+Do NOT start APPLY without explicit user approval — instead wait for clear signal, because plans may contain incorrect assumptions that the approval step would catch.
 
 **Skipping verification:**
-NEVER skip the verify step - instead run the command and read its output before claiming completion, because "it looks right" is not evidence of correctness.
+NEVER skip the verify step — instead run the command and read its output before claiming completion, because "it looks right" is not evidence of correctness.
 
 **Skipping qualify after verify:**
-NEVER stop at "verify passed" - instead also run the remaining configured gates (lint, type-check, build), because a single passing verify command is not the whole deterministic gate.
+NEVER stop at "verify passed" — instead also run the remaining configured gates (lint, type-check, build), because a single passing verify command is not the whole deterministic gate.
 
 **Trusting your own execution report:**
-NEVER claim completion based on memory of what you built - instead run the deterministic gate fresh, because execution memory is optimistic and gate output is the only evidence that counts.
+NEVER claim completion based on memory of what you built — instead run the deterministic gate fresh, because execution memory is optimistic and gate output is the only evidence that counts.
 
 **Ignoring boundaries:**
-If a task would modify a protected file, STOP - instead of rationalizing "it's a small change", because boundary violations cascade into untraceable changes.
+If a task would modify a protected file, STOP — instead of rationalizing "it's a small change", because boundary violations cascade into untraceable changes.
 
 **Proceeding past checkpoints:**
-Checkpoints are blocking. Do not continue without user response - instead of "I'll note the checkpoint and move on", because unverified work at checkpoints accumulates into larger failures.
+Checkpoints are blocking. Do not continue without user response — instead of "I'll note the checkpoint and move on", because unverified work at checkpoints accumulates into larger failures.
 
 **Patching without diagnosing:**
-When a checkpoint fails, NEVER start patching immediately - instead classify the failure (intent/spec/code) first, because patching code when the spec is wrong produces fragile fixes that break again.
+When a checkpoint fails, NEVER start patching immediately — instead classify the failure (intent/spec/code) first, because patching code when the spec is wrong produces fragile fixes that break again.
 
 **Swallowing concerns:**
-NEVER report DONE when you have doubts - instead report DONE_WITH_CONCERNS with specific flags, because silently uncertain work produces false completion that fails during verification or in production.
+NEVER report DONE when you have doubts — instead report DONE_WITH_CONCERNS with specific flags, because silently uncertain work produces false completion that fails during verification or in production.
 </anti_patterns>

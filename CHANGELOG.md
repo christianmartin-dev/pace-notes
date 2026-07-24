@@ -3,6 +3,17 @@
 This file summarizes the version history recorded in the repository's
 milestone documents.
 
+## Unreleased
+
+- Changed the project state contract to `.pace/`, with `pace.toml` for
+  governor and gate configuration and `pace.json` for loop state.
+- Removed the `/paul:` command namespace.
+- Renamed the gate manifest and state directory flags to `--manifest` and
+  `--pace-dir`.
+- Added workflow tree integrity checks and current working directory guards
+  for project state.
+- Added a cross-family plan refute pass before plan approval.
+
 ## 1.3.0 - 2026-07-12
 
 - Added task-level ledger entries with separate input, cache-read,

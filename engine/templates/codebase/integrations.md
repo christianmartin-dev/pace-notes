@@ -1,6 +1,6 @@
 # External Integrations Template
 
-Template for `.paul/codebase/INTEGRATIONS.md` - captures external service dependencies.
+Template for `.pace/codebase/INTEGRATIONS.md` - captures external service dependencies.
 
 **Purpose:** Document what external systems this codebase communicates with. Focused on "what lives outside our code that we depend on."
 
@@ -166,7 +166,7 @@ Template for `.paul/codebase/INTEGRATIONS.md` - captures external service depend
 **File Storage:**
 - Supabase Storage - User uploads (profile images, course materials)
   - SDK/Client: @supabase/supabase-js v2.x
-  - Auth: Service role key in a server-only env var
+  - Auth: Service role key via a server-only env var
   - Buckets: avatars (public), course-materials (private)
 
 **Caching:**

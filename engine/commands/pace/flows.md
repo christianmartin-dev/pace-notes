@@ -4,7 +4,7 @@ description: Configure specialized workflow integrations
 argument-hint: "[add|audit|list]"
 allowed-tools: [Read, Write, Bash, Glob]
 ---
-<!-- Alias of ~/.claude/commands/paul/flows.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/flows.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Configure, amend, or audit specialized skill integrations for a Pace Notes project.
@@ -23,16 +23,18 @@ Configure, amend, or audit specialized skill integrations for a Pace Notes proje
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/configure-special-flows.md
-@~/.claude/paul-framework/references/specialized-workflow-integration.md
+@engine/workflows/configure-special-flows.md
+@engine/references/specialized-workflow-integration.md
 </execution_context>
 
 <context>
 Subcommand: $ARGUMENTS (optional)
 
-@.paul/PROJECT.md
-@.paul/STATE.md
-@.paul/SPECIAL-FLOWS.md (if exists)
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/SPECIAL-FLOWS.md` (if exists)
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
@@ -41,7 +43,7 @@ Subcommand: $ARGUMENTS (optional)
 **No argument (full configuration):**
 1. Follow @workflows/configure-special-flows.md
 2. Interactive skill discovery and mapping
-3. Generate .paul/SPECIAL-FLOWS.md
+3. Generate .pace/SPECIAL-FLOWS.md
 4. Update PROJECT.md with quick reference
 
 **`add` (quick add):**
@@ -52,14 +54,14 @@ Subcommand: $ARGUMENTS (optional)
 5. Confirm addition
 
 **`audit` (check current phase):**
-1. Read .paul/SPECIAL-FLOWS.md
-2. Read .paul/STATE.md for current phase
+1. Read .pace/SPECIAL-FLOWS.md
+2. Read .pace/STATE.md for current phase
 3. Check ROADMAP.md for phase skill requirements
 4. Display required skills for this phase
 5. Remind: "Verify invocations before UNIFY"
 
 **`list` (display configuration):**
-1. Read .paul/SPECIAL-FLOWS.md
+1. Read .pace/SPECIAL-FLOWS.md
 2. Display formatted summary:
    - Project-level skills (with priority)
    - Phase overrides

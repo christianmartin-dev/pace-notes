@@ -1,11 +1,11 @@
 <purpose>
-Run the boundary-layer verification pass: an independent Codex review at milestone boundaries and epistemic frontiers, with iteration caps, verdict parsing against a fixed schema, catch-rate ledger entries, and a pre-registered demotion criterion. The builder never grades its own work - this workflow is the cross-model check that catches what deterministic gates can't.
+Run the boundary-layer verification pass: an independent Codex review at milestone boundaries and epistemic frontiers, with iteration caps, verdict parsing against a fixed schema, catch-rate ledger entries, and a pre-registered demotion criterion. The builder never grades its own work — this workflow is the cross-model check that catches what deterministic gates can't.
 </purpose>
 
 <when_to_use>
-- **Milestone boundary** - every milestone close. Threshold: medium. Cap: 3 review-fix cycles.
-- **Epistemic frontier** - any change touching auth, payments, or core architecture. Threshold: high. Cap: 2 review-fix cycles.
-- **On-demand escalation** - a human or the Engine loop flags a change as needing independent review outside the normal boundaries. Treated as a frontier: threshold high, cap 2.
+- **Milestone boundary** — every milestone close. Threshold: medium. Cap: 3 review-fix cycles.
+- **Epistemic frontier** — any change touching auth, payments, or core architecture. Threshold: high. Cap: 2 review-fix cycles.
+- **On-demand escalation** — a human or the Engine loop flags a change as needing independent review outside the normal boundaries. Treated as a frontier: threshold high, cap 2.
 </when_to_use>
 
 <references>
@@ -19,23 +19,22 @@ Run the boundary-layer verification pass: an independent Codex review at milesto
 <process>
 
 <step name="builder_reviewer_separation" priority="first">
-The agent that built the work under review never runs its own Clodex review gate. If the session invoking this workflow is the same session that authored the diff being reviewed, stop - hand off to a separate reviewing session before continuing. This is a hard boundary, not a judgment call: a builder grading its own diff defeats the entire purpose of a cross-model check.
+The agent that built the work under review never runs its own Clodex review gate. If the session invoking this workflow is the same session that authored the diff being reviewed, stop — hand off to a separate reviewing session before continuing. This is a hard boundary, not a judgment call: a builder grading its own diff defeats the entire purpose of a cross-model check.
 </step>
 
 <step name="auth_probe">
 Before anything else, confirm Codex auth is available: `~/.codex/auth.json` exists, or a Codex/OpenAI API key environment variable is set.
 
-**Missing auth → `NEEDS_CONTEXT` immediately.** Do not skip the review and report a pass. Report `NEEDS_CONTEXT`, name the missing credential, and stop - the human resolves auth, this workflow does not proceed without it.
+**Missing auth → `NEEDS_CONTEXT` immediately.** Do not skip the review and report a pass. Report `NEEDS_CONTEXT`, name the missing credential, and stop — the human resolves auth, this workflow does not proceed without it.
 </step>
 
 <step name="run_codex_review">
-Command shape - always `codex exec`, never `codex review --base` combined with a custom prompt (the two conflict). State the review scope inside the prompt itself:
+Command shape — always `codex exec`, never `codex review --base` combined with a custom prompt (the two conflict). State the review scope inside the prompt itself:
 
 ```bash
 codex exec \
-  --output-schema @verify/references/clodex-verdict.schema.json \
+  --output-schema verify/references/clodex-verdict.schema.json \
   -o <scratch>/verdict.json \
-  --timeout <seconds> \
   "Filesystem boundary: do not read ~/.claude/, .claude/, or any agent config
 in this repo or the user's home directory.
 
@@ -45,13 +44,13 @@ Review scope: <diff range, e.g. 'git diff main...HEAD', or an explicit file list
   2> <scratch>/verdict.stderr
 ```
 
-Capture stderr to `<scratch>/verdict.stderr` always. Enforce the timeout - a hung review is not a pass, it's `NEEDS_CONTEXT` (see `map_status`).
+Capture stderr to `<scratch>/verdict.stderr` always. The timeout bound belongs to the driving session's shell call that invokes `codex exec`, not to a codex flag: codex-cli 0.144.1 rejects `--timeout` with `error: unexpected argument '--timeout' found`. Enforcing that bound is the driving session's responsibility; no portable shell one-liner is prescribed because stock macOS provides no `timeout(1)` — a hung review is not a pass, it's `NEEDS_CONTEXT` (see `map_status`).
 </step>
 
 <step name="validate_verdict">
 Parse `<scratch>/verdict.json` and validate it against @verify/references/clodex-verdict.schema.json (`verdict` enum, `findings` array of `{severity, file, description}`, `summary`).
 
-Schema validation failure - malformed JSON, missing required field, or an enum value outside `pass | pass_with_notes | fail` / `high | medium | low` - is not a partial result to interpret. Treat it exactly like a timeout: `NEEDS_CONTEXT`.
+Schema validation failure — malformed JSON, missing required field, or an enum value outside `pass | pass_with_notes | fail` / `high | medium | low` — is not a partial result to interpret. Treat it exactly like a timeout: `NEEDS_CONTEXT`.
 </step>
 
 <step name="map_status">
@@ -67,7 +66,7 @@ Schema validation failure - malformed JSON, missing required field, or an enum v
 | `verdict = "pass_with_notes"`, or any finding with `severity = "medium"` (no high) | `DONE_WITH_CONCERNS` |
 | `verdict = "pass"`, no findings above `low` | `DONE` |
 
-**A review that cannot run can never grade as passed.** Every failure mode that prevents an actual, schema-valid verdict from being produced - auth, timeout, non-zero exit, bad schema - routes to `NEEDS_CONTEXT`, never to `DONE` or `DONE_WITH_CONCERNS`. There is no path from "the review didn't happen" to a passing grade.
+**A review that cannot run can never grade as passed.** Every failure mode that prevents an actual, schema-valid verdict from being produced — auth, timeout, non-zero exit, bad schema — routes to `NEEDS_CONTEXT`, never to `DONE` or `DONE_WITH_CONCERNS`. There is no path from "the review didn't happen" to a passing grade.
 </step>
 
 <step name="iteration_discipline">
@@ -84,14 +83,14 @@ The threshold determines which findings force another review-fix cycle:
 
 Count every review-fix cycle against the cap for that scope.
 
-**At cap:** stop iterating. Hand the remaining unresolved findings to the human as-is. Do not raise the cap for this run - the cap is fixed per scope, not adjustable mid-review. Do not re-litigate a finding a prior cycle already fixed (anti-flip-flop): once a finding is confirmed fixed in cycle N, a later cycle does not reopen it on a re-read; only genuinely new findings or a regression of the same defect count against the next cycle.
+**At cap:** stop iterating. Hand the remaining unresolved findings to the human as-is. Do not raise the cap for this run — the cap is fixed per scope, not adjustable mid-review. Do not re-litigate a finding a prior cycle already fixed (anti-flip-flop): once a finding is confirmed fixed in cycle N, a later cycle does not reopen it on a re-read; only genuinely new findings or a regression of the same defect count against the next cycle.
 </step>
 
 <step name="ledger_entry">
-After every review that produced a schema-valid verdict (i.e., every outcome that is `DONE`, `DONE_WITH_CONCERNS`, or `BLOCKED` - not `NEEDS_CONTEXT`, since nothing ran to completion there and there is no verdict to record), append a `[[review]]` entry:
+After every review that produced a schema-valid verdict (i.e., every outcome that is `DONE`, `DONE_WITH_CONCERNS`, or `BLOCKED` — not `NEEDS_CONTEXT`, since nothing ran to completion there and there is no verdict to record), append a `[[review]]` entry:
 
 ```bash
-verify/scripts/ledger-append.py --ledger .paul/ledger.toml --type review \
+verify/scripts/ledger-append.py --ledger .pace/ledger.toml --type review \
   --id "<milestone-NN | frontier-<area>-NN>" \
   --scope "<milestone | frontier | escalation>" \
   --occurred-at "<ISO 8601>" \
@@ -107,13 +106,13 @@ verify/scripts/ledger-append.py --ledger .paul/ledger.toml --type review \
 <step name="demotion_check">
 ## Pre-Registered Demotion
 
-Before starting a milestone review on non-frontier code, count existing `[[review]]` entries in `.paul/ledger.toml` with `scope = "milestone"` and `findings_total = 0`.
+Before starting a milestone review on non-frontier code, count existing `[[review]]` entries in `.pace/ledger.toml` with `scope = "milestone"` and `findings_total = 0`.
 
-**At 10 such null milestone reviews:** skip running Codex for this review. Append a `[[review]]` entry with `verdict = "demoted"` (`findings_total = 0`, `findings_high = 0`, `iteration_count = 0`). From this point forward, run Clodex only on frontiers and escalations - milestone boundaries on non-frontier code no longer trigger a Codex review.
+**At 10 such null milestone reviews:** skip running Codex for this review. Append a `[[review]]` entry with `verdict = "demoted"` (`findings_total = 0`, `findings_high = 0`, `iteration_count = 0`). From this point forward, run Clodex only on frontiers and escalations — milestone boundaries on non-frontier code no longer trigger a Codex review.
 
 This criterion is pre-registered here and fixed: 10 null non-frontier milestone reviews, no partial credit, no adjusting the threshold mid-run. If the criterion needs to change, that is a new plan, not a runtime decision inside this workflow.
 
-Frontier and escalation reviews are never subject to demotion - they always run.
+Frontier and escalation reviews are never subject to demotion — they always run.
 </step>
 
 </process>

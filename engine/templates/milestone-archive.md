@@ -1,6 +1,6 @@
 # Milestone Archive Template
 
-Template for milestone archives at `.paul/milestones/v{VERSION}-{NAME}.md`.
+Template for milestone archives at `.pace/milestones/v{VERSION}-{NAME}.md`.
 
 **Purpose:** Preserve complete phase details for completed milestones. Created by complete-milestone workflow when a milestone ships.
 
@@ -112,7 +112,7 @@ None
 
 ## Filename Convention
 
-**Pattern:** `.paul/milestones/v{VERSION}-{NAME}.md`
+**Pattern:** `.pace/milestones/v{VERSION}-{NAME}.md`
 
 **Rules:**
 - VERSION: Numeric version without `v` prefix in filename → `0.2`, `1.0`, `2.0`
@@ -138,16 +138,16 @@ Archives are created by the `complete-milestone` workflow when:
 ### How to fill template
 
 The workflow populates from:
-1. **ROADMAP.md** - Phase details, goals, scope, plan lists
-2. **STATE.md** - Decisions from Accumulated Context section
-3. **MILESTONES.md** - Overview description
-4. **SUMMARY files** - Plan completion details
+1. **ROADMAP.md** — Phase details, goals, scope, plan lists
+2. **STATE.md** — Decisions from Accumulated Context section
+3. **MILESTONES.md** — Overview description
+4. **SUMMARY files** — Plan completion details
 
 ### After archiving
 
-1. Update ROADMAP.md - Collapse milestone in `<details>` tag
-2. Update STATE.md - Clear completed phase context
-3. Continue numbering - Never restart phase numbers at 01
+1. Update ROADMAP.md — Collapse milestone in `<details>` tag
+2. Update STATE.md — Clear completed phase context
+3. Continue numbering — Never restart phase numbers at 01
 
 ---
 

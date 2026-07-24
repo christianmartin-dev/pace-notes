@@ -1,7 +1,7 @@
 <purpose>
 Guide manual user acceptance testing of recently built features. Extract deliverables from SUMMARY.md, generate test checklist, guide user through each test, log issues to phase-scoped file.
 
-The USER performs all testing - Claude generates the checklist, guides the process, and captures issues.
+The USER performs all testing — Claude generates the checklist, guides the process, and captures issues.
 </purpose>
 
 <template>
@@ -9,7 +9,8 @@ The USER performs all testing - Claude generates the checklist, guides the proce
 </template>
 
 <references>
-@verify/scripts/gate-runner.py (deterministic layer - run this first and adopt its STATUS before manual UAT begins)
+@verify/scripts/gate-runner.py (deterministic layer — run this first with `python3 verify/scripts/gate-runner.py --manifest <path to your project pace.toml>` and adopt its STATUS before manual UAT begins; this runs BOTH BQ-16 rows — `bq16-no-paul-namespace` (the paul-namespace token ban) and `bq16-pace-referents-resolve` (the phantom-referent check asserting every pace-namespace token in the gated trees resolves to a real command file). The explicit absolute manifest path is required because gate-runner defaults to `.pace/pace.toml`, a file this repo deliberately does not have; default-path runs return NEEDS_CONTEXT/exit 2, not a pass.)
+@verify/scripts/gate-runner.py (command-tree drift layer — run next with `python3 verify/scripts/gate-runner.py --manifest <path to your project pace.toml>` and adopt its STATUS before manual UAT begins; this compares the one installed pace machine command tree byte-for-byte with what the versioned source would install, and asserts the retired paul legacy root is absent in any form (symlink, non-directory file, or directory) rather than following it. The explicit absolute manifest path and `--manifest` flag are required for the same fail-closed reason as the BQ-16 invocation.)
 </references>
 
 <process>
@@ -25,7 +26,7 @@ If no arguments:
 - Find most recently modified SUMMARY.md
 
 ```bash
-find .paul/phases -name "*SUMMARY.md" -type f -exec ls -lt {} + | head -5
+find .pace/phases -name "*SUMMARY.md" -type f -exec ls -lt {} + | head -5
 ```
 
 Read the SUMMARY.md to understand what was built.
@@ -98,10 +99,10 @@ For each test item, use AskUserQuestion:
 - header: "[AC-N or Feature name]"
 - question: "[Test description] - Did this work as expected?"
 - options:
-  - "Pass" - Works correctly
-  - "Fail" - Doesn't work as expected
-  - "Partial" - Works but with issues
-  - "Skip" - Can't test right now
+  - "Pass" — Works correctly
+  - "Fail" — Doesn't work as expected
+  - "Partial" — Works but with issues
+  - "Skip" — Can't test right now
 
 **If Pass:** Move to next test
 
@@ -110,11 +111,11 @@ Follow up with AskUserQuestion:
 - header: "Issue details"
 - question: "What went wrong?"
 - options:
-  - "Crashes/errors" - Application error or exception
-  - "Wrong behavior" - Does something unexpected
-  - "Missing feature" - Expected functionality not present
-  - "UI/visual issue" - Looks wrong but functions
-  - "Let me describe" - Free-form description needed
+  - "Crashes/errors" — Application error or exception
+  - "Wrong behavior" — Does something unexpected
+  - "Missing feature" — Expected functionality not present
+  - "UI/visual issue" — Looks wrong but functions
+  - "Let me describe" — Free-form description needed
 </step>
 
 <step name="collect">
@@ -124,10 +125,10 @@ For each failed/partial test, gather:
 - Feature/AC affected
 - What went wrong (from user input)
 - Severity:
-  - **Blocker** - Can't use the feature at all
-  - **Major** - Feature works but significant problem
-  - **Minor** - Small issue, feature still usable
-  - **Cosmetic** - Visual only, no functional impact
+  - **Blocker** — Can't use the feature at all
+  - **Major** — Feature works but significant problem
+  - **Minor** — Small issue, feature still usable
+  - **Cosmetic** — Visual only, no functional impact
 </step>
 
 <step name="log">
@@ -135,7 +136,7 @@ For each failed/partial test, gather:
 
 If any issues found:
 
-1. Create `.paul/phases/XX-name/{phase}-{plan}-UAT.md` if doesn't exist
+1. Create `.pace/phases/XX-name/{phase}-{plan}-UAT.md` if doesn't exist
 2. Use template from `@engine/templates/UAT-ISSUES.md`
 3. Add each issue with UAT-NNN format:
 
@@ -151,7 +152,7 @@ If any issues found:
 **Actual:** [What actually happened]
 ```
 
-**Note:** Issues go to phase-scoped UAT file, NOT global `.paul/ISSUES.md`.
+**Note:** Issues go to phase-scoped UAT file, NOT global `.pace/ISSUES.md`.
 </step>
 
 <step name="summarize">
@@ -192,39 +193,39 @@ Use AskUserQuestion:
 - options (based on results):
 
 If all passed:
-- "Continue" - Proceed with confidence
-- "Test more" - Run additional manual tests
-- "Done" - Finish testing session
+- "Continue" — Proceed with confidence
+- "Test more" — Run additional manual tests
+- "Done" — Finish testing session
 
 If issues found:
 
-**Diagnostic classification - classify before fixing, instead of jumping to code patches, because fixing the wrong layer wastes loops and produces fragile patches:**
+**Diagnostic classification — classify before fixing, instead of jumping to code patches, because fixing the wrong layer wastes loops and produces fragile patches:**
 
 Use AskUserQuestion:
 - header: "Classify Issues"
 - question: "Before planning fixes, what went wrong?"
 - options:
-  - "Intent issue" - The feature needs to work differently than planned
-  - "Spec issue" - The plan missed a requirement or got something wrong
-  - "Code issue" - The plan was right, the code doesn't match
-  - "Log and continue" - Issues logged, proceed without fixing now
-  - "Review issues" - Look at logged issues in detail
+  - "Intent issue" — The feature needs to work differently than planned
+  - "Spec issue" — The plan missed a requirement or got something wrong
+  - "Code issue" — The plan was right, the code doesn't match
+  - "Log and continue" — Issues logged, proceed without fixing now
+  - "Review issues" — Look at logged issues in detail
 
 **Routing per classification:**
 
 **Intent (1):** "Let's re-plan with updated intent."
-- Route to `/paul:plan` for affected phase with updated intent
+- Route to PLAN for affected phase with updated intent
 - Previous plan's issues inform the re-plan
-- Do NOT create a fix plan - the spec itself needs rethinking
+- Do NOT create a fix plan — the spec itself needs rethinking
 
 **Spec (2):** "The plan needs updating before we fix code."
-- Route to `/paul:plan-fix` with spec-level scope
+- Route to PLAN-FIX with spec-level scope
 - Identify which ACs or tasks need revision
 - Update the plan FIRST, then generate code fixes from the corrected spec
 - This prevents patching code against a wrong spec
 
-**Code (3):** "Standard fix - plan was right, code needs patching."
-- Route to `/paul:plan-fix` with code-level scope (existing behavior)
+**Code (3):** "Standard fix — plan was right, code needs patching."
+- Route to PLAN-FIX with code-level scope (existing behavior)
 - Generate targeted fix plan from UAT issues
 
 **Log and continue (4):** Issues logged, proceed anyway (existing behavior)

@@ -12,10 +12,12 @@ Handle phase-level transition after all plans in a phase are complete. Evolves P
 </when_to_use>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/PROJECT.md
-@.paul/ROADMAP.md
-@.paul/phases/{current-phase}/*-SUMMARY.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/PROJECT.md
+.pace/ROADMAP.md
+.pace/phases/{current-phase}/*-SUMMARY.md
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <process>
@@ -53,27 +55,27 @@ Wait for user decision before proceeding.
 <step name="cleanup_handoffs">
 1. Check for stale handoffs in phase directory:
    ```bash
-   ls .paul/phases/{current-phase}/HANDOFF*.md 2>/dev/null
+   ls .pace/phases/{current-phase}/HANDOFF*.md 2>/dev/null
    ```
-2. If found, delete them - phase is complete, handoffs are stale
-3. Note: Active handoffs at `.paul/` root are preserved
+2. If found, delete them — phase is complete, handoffs are stale
+3. Note: Active handoffs at `.pace/` root are preserved
 </step>
 
 <step name="evolve_project">
 **Read phase summaries:**
 ```bash
-cat .paul/phases/{current-phase}/*-SUMMARY.md
+cat .pace/phases/{current-phase}/*-SUMMARY.md
 ```
 
 **Assess and update PROJECT.md:**
 
 1. **Requirements validated?**
    - Any requirements shipped in this phase?
-   - Move to Validated section: `- ✓ [Requirement] - Phase X`
+   - Move to Validated section: `- ✓ [Requirement] — Phase X`
 
 2. **Requirements invalidated?**
    - Any requirements discovered unnecessary or wrong?
-   - Move to Out of Scope: `- [Requirement] - [reason]`
+   - Move to Out of Scope: `- [Requirement] — [reason]`
 
 3. **Requirements emerged?**
    - New requirements discovered during building?
@@ -120,7 +122,7 @@ Update STATE.md Current Position:
 Phase: [N+1] of [total] ([Next phase name])
 Plan: Not started
 Status: Ready to plan
-Last activity: [today] - Phase [N] complete, transitioned to Phase [N+1]
+Last activity: [today] — Phase [N] complete, transitioned to Phase [N+1]
 
 Progress: [updated bar based on completed plans]
 ```
@@ -131,8 +133,8 @@ Update Session Continuity:
 
 Last session: [today]
 Stopped at: Phase [N] complete, ready to plan Phase [N+1]
-Next action: /paul:plan for Phase [N+1]
-Resume file: .paul/ROADMAP.md
+Next action: Plan Phase [N+1]
+Resume file: .pace/ROADMAP.md
 ```
 </step>
 
@@ -198,7 +200,7 @@ Cannot auto-merge. Options:
 
 **3. Stage phase files:**
 ```bash
-git add .paul/phases/{phase}/ .paul/STATE.md .paul/PROJECT.md .paul/ROADMAP.md
+git add .pace/phases/{phase}/ .pace/STATE.md .pace/PROJECT.md .pace/ROADMAP.md
 git add src/  # If source files were modified
 ```
 
@@ -211,6 +213,8 @@ Phase {N} complete:
 - {plan-01 summary}
 - {plan-02 summary}
 - {plan-03 summary}
+
+Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -234,13 +238,13 @@ Git commit created: {short-hash}
 <step name="verify_state_consistency" priority="critical">
 **CRITICAL: Verify state files are aligned before declaring transition complete.**
 
-State consistency is foundational to Pace Notes. If STATE.md, PROJECT.md, or ROADMAP.md are misaligned, all downstream work breaks - resume fails, progress tracking is wrong, context is lost.
+State consistency is foundational to Pace Notes. If STATE.md, PROJECT.md, or ROADMAP.md are misaligned, all downstream work breaks — resume fails, progress tracking is wrong, context is lost.
 
 **1. Re-read all three files completely:**
 ```bash
-cat .paul/STATE.md
-cat .paul/PROJECT.md
-cat .paul/ROADMAP.md
+cat .pace/STATE.md
+cat .pace/PROJECT.md
+cat .pace/ROADMAP.md
 ```
 
 **2. Verify alignment across these fields:**
@@ -270,7 +274,7 @@ Misalignment detected:
 | {field} | {value} | {value} | {value} |
 
 Fix ALL misalignments before proceeding.
-This is a blocking error - do not route to next phase.
+This is a blocking error — do not route to next phase.
 ════════════════════════════════════════
 ```
 
@@ -279,9 +283,9 @@ This is a blocking error - do not route to next phase.
 **5. If aligned:**
 ```
 State consistency: ✓
-  STATE.md    - Phase {N+1}, v{version}, ready to plan
-  PROJECT.md  - v{version}, {active_count} active requirements
-  ROADMAP.md  - Phase {N} ✅, Phase {N+1} 🔵
+  STATE.md    — Phase {N+1}, v{version}, ready to plan
+  PROJECT.md  — v{version}, {active_count} active requirements
+  ROADMAP.md  — Phase {N} ✅, Phase {N+1} 🔵
 ```
 
 **Only proceed to route_next after verification passes.**
@@ -309,13 +313,13 @@ PHASE {N} COMPLETE
 ✓ Ready for next phase
 
 ---
-Next: Phase {N+1} - {Name}
+Next: Phase {N+1} — {Name}
 
 [1] Yes, plan Phase {N+1} | [2] Pause here
 ════════════════════════════════════════
 ```
 
-**Accept:** "1", "yes", "continue" → run `/paul:plan` for Phase N+1
+**Accept:** "1", "yes", "continue" → run the PLAN workflow for Phase N+1
 
 ---
 
@@ -326,7 +330,7 @@ Next: Phase {N+1} - {Name}
 MILESTONE COMPLETE
 ════════════════════════════════════════
 
-🎉 {version} is 100% complete - all {N} phases finished!
+🎉 {version} is 100% complete — all {N} phases finished!
 
 ✓ All phases unified
 ✓ PROJECT.md evolved

@@ -1,7 +1,7 @@
 <purpose>
 Facilitate vision articulation before planning a phase. Acts as a thinking partner to explore what the user wants to accomplish, then creates CONTEXT.md for handoff to plan-phase.
 
-**Philosophy:** Goals first - everything else (approach, constraints, risks) derives from what the user wants to achieve.
+**Philosophy:** Goals first — everything else (approach, constraints, risks) derives from what the user wants to achieve.
 
 **Distinction from assumptions:** This workflow gathers USER input about the phase. The assumptions workflow surfaces CLAUDE's understanding for validation.
 </purpose>
@@ -9,19 +9,21 @@ Facilitate vision articulation before planning a phase. Acts as a thinking partn
 <when_to_use>
 - User starting a new phase and wants to think through approach
 - User has rough ideas but needs to articulate them before planning
-- Before /paul:plan when discussion is desired
+- Before the PLAN workflow when discussion is desired
 - Phase scope is unclear or has multiple possible approaches
 </when_to_use>
 
 <loop_context>
 N/A - This is a pre-planning workflow, not a loop phase.
-After discussion, routes to /paul:plan (plan-phase).
+After discussion, routes to the PLAN workflow (plan-phase).
 </loop_context>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/PROJECT.md (current requirements and progress)
-@.paul/ROADMAP.md (phase scope and goals)
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/PROJECT.md (current requirements and progress)
+.pace/ROADMAP.md (phase scope and goals)
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -37,8 +39,8 @@ After discussion, routes to /paul:plan (plan-phase).
 ```
 Error: Phase number required.
 
-Usage: /paul:discuss <phase-number>
-Example: /paul:discuss 10
+The DISCUSS workflow requires a phase number.
+Example: phase 10
 ```
 Exit workflow.
 
@@ -63,7 +65,7 @@ Exit workflow.
 PHASE DISCUSSION
 ════════════════════════════════════════
 
-Phase: {phase_number} - {phase_name}
+Phase: {phase_number} — {phase_name}
 Status: {from ROADMAP.md}
 
 Roadmap description:
@@ -80,12 +82,12 @@ This gives user context for the discussion.
 </step>
 
 <step name="explore_goals">
-**The core question - goals first:**
+**The core question — goals first:**
 
 ```
 What do you want to accomplish in this phase?
 
-Don't worry about implementation details yet - just describe what
+Don't worry about implementation details yet — just describe what
 success looks like and any specific goals you have in mind.
 
 (Examples: "Get research workflows working", "Make the CLI intuitive",
@@ -138,13 +140,13 @@ Confirm with user before proceeding.
 </step>
 
 <step name="write_context">
-Create `.paul/phases/{NN}-{name}/CONTEXT.md`:
+Create `.pace/phases/{NN}-{name}/CONTEXT.md`:
 
 Use CONTEXT.md template format.
 
 Display:
 ```
-Context saved to .paul/phases/{NN}-{name}/CONTEXT.md
+Context saved to .pace/phases/{NN}-{name}/CONTEXT.md
 
 This file persists across /clear so you can take a break if needed.
 ```
@@ -158,29 +160,29 @@ Route to plan-phase:
 DISCUSSION COMPLETE
 ════════════════════════════════════════
 
-Phase: {phase_number} - {phase_name}
+Phase: {phase_number} — {phase_name}
 Goals: {goal_count}
 Status: Ready for planning
 
 Context saved for handoff.
 
 ────────────────────────────────────────
-▶ NEXT: /paul:plan
+▶ NEXT: PLAN
   Create the plan structure from this context
 ────────────────────────────────────────
 
 Type "yes" to proceed, or continue discussing.
 ```
 
-**Accept:** "yes", "go", "plan" → run `/paul:plan`
+**Accept:** "yes", "go", "plan" → run the PLAN workflow
 </step>
 
 </process>
 
 <output>
-- .paul/phases/{NN}-{name}/CONTEXT.md created (handoff file)
+- .pace/phases/{NN}-{name}/CONTEXT.md created (handoff file)
 - Goals and approach articulated
-- Ready for /paul:plan to consume
+- Ready for the PLAN workflow to consume
 </output>
 
 <success_criteria>
@@ -190,7 +192,7 @@ Type "yes" to proceed, or continue discussing.
 - [ ] Approach discussed
 - [ ] Context synthesized and confirmed
 - [ ] CONTEXT.md written to phase directory
-- [ ] Clear handoff to /paul:plan
+- [ ] Clear handoff to the PLAN workflow
 </success_criteria>
 
 <anti_patterns>
@@ -212,7 +214,7 @@ DO: Always write the file so /clear doesn't lose progress.
 
 **Duplicating assumptions workflow:**
 DON'T: Surface Claude's assumptions here.
-DO: Focus on user input. Use /paul:assumptions for Claude's analysis.
+DO: Focus on user input. Use the ASSUMPTIONS workflow for Claude's analysis.
 </anti_patterns>
 
 <error_handling>
@@ -226,6 +228,6 @@ DO: Focus on user input. Use /paul:assumptions for Claude's analysis.
 - Ask: "What's the most critical part?"
 
 **User wants to skip discussion:**
-- Route directly to /paul:plan
-- Note: "Going straight to planning - no discussion context will be available"
+- Route directly to the PLAN workflow
+- Note: "Going straight to planning — no discussion context will be available"
 </error_handling>

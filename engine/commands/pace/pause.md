@@ -4,7 +4,7 @@ description: Create handoff file and prepare for session break
 argument-hint: [reason]
 allowed-tools: [Read, Write, Bash, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/pause.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/pause.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Create a HANDOFF.md file capturing current context and update STATE.md for session continuity.
@@ -13,18 +13,20 @@ Create a HANDOFF.md file capturing current context and update STATE.md for sessi
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/pause-work.md
+@engine/workflows/pause-work.md
 </execution_context>
 
 <context>
 $ARGUMENTS
 
-@.paul/STATE.md
-@.paul/PROJECT.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+- `.pace/PROJECT.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
-**Follow the pause-work workflow** from `@~/.claude/paul-framework/workflows/pause-work.md`.
+**Follow the pause-work workflow** from `@engine/workflows/pause-work.md`.
 
 The workflow handles:
 1. Detecting current position

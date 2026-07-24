@@ -4,7 +4,7 @@ description: Enter PLAN phase for current or new plan
 argument-hint: "[phase-plan]"
 allowed-tools: [Read, Write, Glob, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/plan.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/plan.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Create or continue a PLAN for the specified phase.
@@ -13,21 +13,23 @@ Create or continue a PLAN for the specified phase.
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/plan-phase.md
-@~/.claude/paul-framework/templates/PLAN.md
-@~/.claude/paul-framework/references/plan-format.md
+@engine/workflows/plan-phase.md
+@engine/templates/PLAN.md
+@engine/references/plan-format.md
 </execution_context>
 
 <context>
 $ARGUMENTS
 
-@.paul/PROJECT.md
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
-Follow workflow: @~/.claude/paul-framework/workflows/plan-phase.md
+Follow workflow: @engine/workflows/plan-phase.md
 </process>
 
 <success_criteria>

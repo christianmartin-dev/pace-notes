@@ -1,6 +1,6 @@
 # PLAN.md Template
 
-Template for `.paul/phases/{phase-number}-{name}/{phase}-{plan}-PLAN.md` - executable phase plans.
+Template for `.pace/phases/{phase-number}-{name}/{phase}-{plan}-PLAN.md` - executable phase plans.
 
 **Naming:** `{phase}-{plan}-PLAN.md` (e.g., `01-02-PLAN.md` for Phase 1, Plan 2)
 
@@ -32,9 +32,10 @@ autonomous: true                 # false if plan has checkpoints requiring user 
 
 <context>
 ## Project Context
-@.paul/PROJECT.md
-@.paul/ROADMAP.md
-@.paul/STATE.md
+Read these from the project root at execution time:
+.pace/PROJECT.md
+.pace/ROADMAP.md
+.pace/STATE.md
 
 ## Prior Work (only if genuinely needed)
 # Only reference prior SUMMARYs if:
@@ -45,13 +46,14 @@ autonomous: true                 # false if plan has checkpoints requiring user 
 # Do NOT reflexively chain: Plan 02 refs 01, Plan 03 refs 02...
 
 ## Source Files
-@path/to/relevant/source.ts
+Read these from the project root at execution time:
+path/to/relevant/source.ts
 </context>
 
 <skills>
 ## Required Skills (from SPECIAL-FLOWS.md)
 
-<!-- If .paul/SPECIAL-FLOWS.md exists, this section is auto-populated by /paul:plan -->
+<!-- If .pace/SPECIAL-FLOWS.md exists, this section is auto-populated by the plan workflow -->
 <!-- If no SPECIAL-FLOWS.md, omit this section or show "No specialized flows configured" -->
 
 | Skill | Priority | When to Invoke | Loaded? |
@@ -175,7 +177,7 @@ Before declaring plan complete:
 </success_criteria>
 
 <output>
-After completion, create `.paul/phases/XX-name/{phase}-{plan}-SUMMARY.md`
+After completion, create `.pace/phases/XX-name/{phase}-{plan}-SUMMARY.md`
 </output>
 ```
 

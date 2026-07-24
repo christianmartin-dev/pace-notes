@@ -15,21 +15,21 @@
 
 ## Exclusions
 
-Explicitly out of scope. Anything not listed in Core Objectives and not listed here is ambiguous - resolve it before gating.
+Explicitly out of scope. Anything not listed in Core Objectives and not listed here is ambiguous — resolve it before gating.
 
-- JSON-to-CSV conversion (reverse direction) - a separate tool, not this one
-- Schema inference or generation from the CSV - the schema is always user-supplied, never guessed
-- Multi-sheet or workbook formats (e.g., Excel) - plain single-table CSV input only
-- A watch-mode daemon or long-running service that re-converts files on change - this is a single-shot CLI invocation only (see `rejected-automation.md` for why a watch-mode proposal was rejected)
-- A `--raw-strings` flag or any other way to disable type inference - V1 always infers per Core Objective 5; string-preserving output is a future proposal, not this tool
+- JSON-to-CSV conversion (reverse direction) — a separate tool, not this one
+- Schema inference or generation from the CSV — the schema is always user-supplied, never guessed
+- Multi-sheet or workbook formats (e.g., Excel) — plain single-table CSV input only
+- A watch-mode daemon or long-running service that re-converts files on change — this is a single-shot CLI invocation only (see `rejected-automation.md` for why a watch-mode proposal was rejected)
+- A `--raw-strings` flag or any other way to disable type inference — V1 always infers per Core Objective 5; string-preserving output is a future proposal, not this tool
 
 ## done_when Contracts
 
-Machine-checkable completion conditions. Each contract must be verifiable by a command, test, or explicit check - never by judgment.
+Machine-checkable completion conditions. Each contract must be verifiable by a command, test, or explicit check — never by judgment.
 
 ### DW-1: Basic conversion
 **Check:** `csv2json fixtures/basic.csv`
-**Evidence:** `diff <(csv2json fixtures/basic.csv) fixtures/basic.json` - output attached to the run log
+**Evidence:** `diff <(csv2json fixtures/basic.csv) fixtures/basic.json` — output attached to the run log
 **Passes when:** stdout is a JSON array of 3 objects whose keys match the CSV header row exactly, values are typed per Core Objective 5 (the fixture encodes this), and the diff exits 0
 
 ### DW-2: Schema validation catches violations
@@ -45,12 +45,12 @@ Machine-checkable completion conditions. Each contract must be verifiable by a c
 ### DW-4: Stdin/stdout piping matches file-argument form
 **Check:** `diff <(cat fixtures/basic.csv | csv2json) fixtures/basic.json`
 **Evidence:** diff output from the run
-**Passes when:** the diff exits 0 - piped input produces the same output as DW-1's file argument
+**Passes when:** the diff exits 0 — piped input produces the same output as DW-1's file argument
 
 ### DW-5: No `--schema` flag means no validation attempted
 **Check:** `csv2json fixtures/bad-rows.csv` (same malformed rows as DW-2, flag omitted)
 **Evidence:** exit code and stderr captured from the run
-**Passes when:** exit code is 0 and stderr is empty - malformed rows convert without complaint when validation wasn't requested
+**Passes when:** exit code is 0 and stderr is empty — malformed rows convert without complaint when validation wasn't requested
 
 ## Architecture Satisfaction Gate
 
@@ -59,6 +59,6 @@ Machine-checkable completion conditions. Each contract must be verifiable by a c
 - [x] Core Objectives are unambiguous (no reader-dependent interpretation)
 - [x] Exclusions rule out the adjacent-but-wrong solutions
 - [x] Every done_when contract is machine-checkable, not a judgment call
-- [ ] Gate cleared: pending - independent reviewer sign-off (Plan 02-01 Verification: this is the reviewer's criterion-4 judgment call, not self-certified)
+- [ ] Gate cleared: pending — independent reviewer sign-off (Plan 02-01 Verification: this is the reviewer's criterion-4 judgment call, not self-certified)
 
 **No code before this gate clears.**

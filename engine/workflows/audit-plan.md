@@ -4,7 +4,7 @@ Perform an enterprise-grade architectural audit on an approved PLAN.md. Assume t
 
 <when_to_use>
 - After PLAN phase when `enterprise_plan_audit: enabled: true` in config.md
-- When `/paul:audit` is explicitly invoked by the user
+- When the AUDIT workflow is explicitly invoked by the user
 - Before APPLY phase to strengthen plan quality for commercial/enterprise software
 </when_to_use>
 
@@ -15,9 +15,11 @@ Next phase: APPLY (after audit and approval)
 </loop_context>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/config.md
-@.paul/phases/{phase}/{plan}-PLAN.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/config.md
+.pace/phases/{phase}/{plan}-PLAN.md
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <process>
@@ -27,7 +29,7 @@ Next phase: APPLY (after audit and approval)
    - Loop position shows PLAN complete (checkmark on PLAN)
    - A plan path exists (from $ARGUMENTS or infer from STATE.md "Resume file" field)
 2. If no plan found:
-   - Error: "No plan found to audit. Run /paul:plan first."
+   - Error: "No plan found to audit. Run the PLAN workflow first."
    - Exit workflow
 3. If loop is not at PLAN complete:
    - Warn: "Loop not at PLAN stage. Current state: [state]"
@@ -37,7 +39,7 @@ Next phase: APPLY (after audit and approval)
    - If not enabled or config missing: display warning but allow manual invocation:
      ```
      Enterprise plan audit is not enabled in config.
-     Running audit manually. To auto-suggest after /paul:plan, add to config.md:
+     Running audit manually. To auto-suggest after the PLAN workflow, add to config.md:
 
      enterprise_plan_audit:
        enabled: true
@@ -114,7 +116,7 @@ For each major gap:
   * **Must-have** (release-blocking)
   * **Strongly recommended**
   * **Can safely defer**
-Avoid abstract advice - give implementation-level guidance.
+Avoid abstract advice — give implementation-level guidance.
 
 **5. Audit & Compliance Readiness**
 Evaluate whether the plan:
@@ -256,7 +258,7 @@ Write the audit report to `{NN}-{PP}-AUDIT.md` in the same phase directory as th
    - Add to `### Decisions` section:
      `| [timestamp]: Enterprise audit performed on [plan-path]. Applied [X] must-have, [Y] strongly-recommended upgrades. Deferred [Z]. Verdict: [verdict] | Phase [N] | Plan strengthened for enterprise standards |`
 
-2. **Do NOT change loop position** - PLAN is still checked, APPLY still unchecked.
+2. **Do NOT change loop position** — PLAN is still checked, APPLY still unchecked.
    The audit is a sub-step of PLAN, not a separate loop position.
 </step>
 
@@ -285,7 +287,7 @@ Continue to APPLY?
 ```
 
 **Accept quick inputs:**
-- "1", "approved", "yes", "go" → run `/paul:apply [plan-path]`
+- "1", "approved", "yes", "go" → run the APPLY workflow [plan-path]
 - "2", "review" → Read and display the AUDIT.md report contents
 
 **If verdict is "not acceptable":**
@@ -312,7 +314,7 @@ Do NOT offer direct APPLY routing when verdict is "not acceptable".
 <error_handling>
 **Plan not found:**
 - Check STATE.md for correct path
-- Ask user to confirm plan location or run /paul:plan first
+- Ask user to confirm plan location or run the PLAN workflow first
 
 **Config missing enterprise_plan_audit:**
 - Warn but proceed (manual invocation is always valid)

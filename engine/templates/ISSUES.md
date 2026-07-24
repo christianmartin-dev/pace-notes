@@ -1,10 +1,10 @@
 # Project Issues Log
 
-Template for `.paul/ISSUES.md` - deferred enhancements discovered during execution.
+Template for `.pace/ISSUES.md` — deferred enhancements discovered during execution.
 
 **Purpose:** Track nice-to-haves that aren't critical to current work. These follow deviation rule #5: log enhancements, continue with plan.
 
-**Location:** `.paul/ISSUES.md` (project-level, not phase-level)
+**Location:** `.pace/ISSUES.md` (project-level, not phase-level)
 
 ---
 
@@ -35,7 +35,7 @@ Enhancements discovered during execution. Not critical - address in future phase
 [Moved here when addressed]
 
 ### ISS-001: [Brief description]
-**Resolved:** [date] - Addressed in Phase [X] Plan [Y]
+**Resolved:** [date] — Addressed in Phase [X] Plan [Y]
 **Commit:** [hash or "N/A"]
 
 ---
@@ -86,7 +86,7 @@ Enhancements discovered during execution. Not critical - address in future phase
 ## Workflow
 
 1. During APPLY, notice enhancement opportunity
-2. Log to `.paul/ISSUES.md` with ISS-NNN format
+2. Log to `.pace/ISSUES.md` with ISS-NNN format
 3. Note in SUMMARY.md: "Logged ISS-003 for future consideration"
 4. Continue with current plan
 5. Review ISSUES.md during phase planning

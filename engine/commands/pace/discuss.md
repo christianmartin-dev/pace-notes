@@ -4,7 +4,7 @@ description: Explore and articulate phase vision before planning
 argument-hint: "<phase-number>"
 allowed-tools: [Read, Write, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/discuss.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/discuss.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Facilitate vision discussion for a specific phase and create context handoff.
@@ -13,19 +13,21 @@ Facilitate vision discussion for a specific phase and create context handoff.
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/discuss-phase.md
+@engine/workflows/discuss-phase.md
 </execution_context>
 
 <context>
 Phase number: $ARGUMENTS (required)
 
-@.paul/PROJECT.md
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
-Follow workflow: @~/.claude/paul-framework/workflows/discuss-phase.md
+Follow workflow: @engine/workflows/discuss-phase.md
 </process>
 
 <success_criteria>

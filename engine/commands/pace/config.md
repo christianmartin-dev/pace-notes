@@ -1,6 +1,12 @@
-<!-- Alias of ~/.claude/commands/paul/config.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+---
+name: pace:config
+description: Manage project configuration and integrations by creating or updating .pace/config.md at any lifecycle point
+argument-hint:
+allowed-tools: [Read, Write, Bash, AskUserQuestion]
+---
+<!-- Source of truth: engine/commands/pace/config.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 <objective>
-Manage Pace Notes project configuration and integrations. Create or update .paul/config.md at any point in the project lifecycle.
+Manage Pace Notes project configuration and integrations. Create or update .pace/config.md at any point in the project lifecycle.
 </objective>
 
 <when_to_use>
@@ -15,7 +21,7 @@ Manage Pace Notes project configuration and integrations. Create or update .paul
 **Step 1: Check for existing config**
 
 ```bash
-ls .paul/config.md 2>/dev/null
+ls .pace/config.md 2>/dev/null
 ```
 
 **If config exists:**
@@ -95,7 +101,7 @@ Current: [enabled/disabled/not configured]
 
 **Step 3: Write config**
 
-Create or update `.paul/config.md`:
+Create or update `.pace/config.md`:
 
 ```markdown
 # Project Config
@@ -151,12 +157,13 @@ Integrations:
   SonarQube: [enabled/disabled]
   Enterprise Plan Audit: [enabled/disabled]
 
-Config saved to: .paul/config.md
+Config saved to: .pace/config.md
 
 ────────────────────────────────────────
 [If SonarQube just enabled:]
-▶ NEXT: /pace:quality-gate
-  Run your first code quality scan.
+▶ SonarQube enabled. Scans run via the SonarQube MCP server
+  (see engine/references/sonarqube-integration.md). Deterministic
+  gates run through /pace:verify.
 
 [If Enterprise Plan Audit just enabled:]
 ▶ Enterprise audit will run between PLAN and APPLY.
@@ -170,7 +177,7 @@ Configuration complete.
 </process>
 
 <output>
-- `.paul/config.md` created or updated
+- `.pace/config.md` created or updated
 - Integration status changed as requested
 - Clear next steps if applicable
 </output>

@@ -4,7 +4,7 @@ description: Smart status with routing - suggests ONE next action
 argument-hint: "[context]"
 allowed-tools: [Read]
 ---
-<!-- Alias of ~/.claude/commands/paul/progress.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/progress.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Show current progress and **route to exactly ONE next action**. Prevents decision fatigue by suggesting a single best path.
@@ -22,14 +22,16 @@ Show current progress and **route to exactly ONE next action**. Prevents decisio
 <context>
 $ARGUMENTS
 
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
 
 <step name="load_state">
-Read `.paul/STATE.md` and `.paul/ROADMAP.md`:
+Read `.pace/STATE.md` and `.pace/ROADMAP.md`:
 - Current phase and total phases
 - Current plan (if any)
 - Loop position (PLAN/APPLY/UNIFY markers)
@@ -37,7 +39,7 @@ Read `.paul/STATE.md` and `.paul/ROADMAP.md`:
 - Performance metrics (if tracked)
 - Blockers or concerns
 
-Also check `.paul/config.md` (if exists):
+Also check `.pace/config.md` (if exists):
 - Is `enterprise_plan_audit: enabled: true`?
 - If plan is at "created, awaiting approval" stage: check if STATE.md mentions "audited"
 - Store `audit_enabled` and `audit_completed` flags for routing
@@ -111,7 +113,7 @@ Current Loop: Phase 2, Plan 02-03
 └─────────────────────────────────────┘
 
 ────────────────────────────────────────
-▶ NEXT: /pace:unify .paul/phases/02-features/02-03-PLAN.md
+▶ NEXT: /pace:unify .pace/phases/02-features/02-03-PLAN.md
   Close the loop and update state.
 ────────────────────────────────────────
 

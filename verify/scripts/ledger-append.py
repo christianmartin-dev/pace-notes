@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append one [[segment]], [[review]], or [[task]] entry to a Pace Notes ledger.toml.
+"""Append one [[segment]], [[review]], or [[task]] entry to a PDS ledger.toml.
 
 See @engine/templates/ledger.toml for the schema this script writes and the
 three record types (segment: context-governor working stretch; review:
@@ -10,7 +10,7 @@ findings_total, findings_high, iteration_count, and verdict; that instruction
 predates the optional review_tokens key and stays valid without it.
 
 Stdlib-only, no third-party imports (Python's stdlib has no TOML writer, so
-entries are emitted as plain text - the schema is simple key = value pairs).
+entries are emitted as plain text — the schema is simple key = value pairs).
 
 Append-only: the file is opened in append mode and existing content is never
 read back or rewritten. If the ledger file is missing (or empty), the
@@ -41,7 +41,7 @@ Path hardening (V1.3 review F7): the ledger is opened with O_NOFOLLOW and
 checked to be a regular file on the opened fd. A symlink final component, a
 FIFO, or a device node refuses loudly and writes nothing (this hook-reachable
 writer runs outside the Bash permission rail, so a project-controlled
-.paul/ledger.toml must not be able to redirect the append elsewhere).
+.pace/ledger.toml must not be able to redirect the append elsewhere).
 O_NOFOLLOW guards the final path component only; parent-directory symlinks
 are out of scope here.
 """
@@ -62,25 +62,25 @@ from pathlib import Path
 LOCK_ATTEMPTS = 50
 LOCK_INTERVAL_S = 0.1
 
-HEADER = """# .paul/ledger.toml - token attribution and review catch-rate ledger.
+HEADER = """# .pace/ledger.toml — token attribution and review catch-rate ledger.
 #
 # Append-only: write a new entry, never edit a past one.
 #
 # Three record types:
 #
-#   [[segment]] - one entry per context-governor segment (a working stretch
+#   [[segment]] — one entry per context-governor segment (a working stretch
 #   between a clear/re-prime cycle). Tracks token cost so the governor's
-#   threshold (paul.toml [governor].threshold) can be evaluated against
+#   threshold (pace.toml [governor].threshold) can be evaluated against
 #   real usage instead of estimate.
 #
-#   [[review]] - one entry per cross-model (Clodex) review at a milestone
+#   [[review]] — one entry per cross-model (Clodex) review at a milestone
 #   boundary or epistemic frontier. Tracks catch-rate so review can be
 #   demoted to frontiers-only if it stops finding anything (README
 #   Interaction Design: 10 null milestone reviews on non-frontier code
 #   demotes Clodex to frontiers-only). Optional key: review_tokens, the
 #   review's own token cost, written when the caller can measure it.
 #
-#   [[task]] - one entry per engine task (Ledger v2), attributing token
+#   [[task]] — one entry per engine task (Ledger v2), attributing token
 #   cost at task granularity with the cache split: input_tokens,
 #   cache_read_tokens, cache_creation_tokens, output_tokens.
 """
@@ -218,7 +218,7 @@ def self_test() -> int:
         "--reprime-tokens", "500", "--work-tokens", "9000",
     ]
 
-    # Case 1 (BQ-13c): empty_string_distinct - an empty-string flag value is
+    # Case 1 (BQ-13c): empty_string_distinct — an empty-string flag value is
     # its own error class, never reported as "missing": the flag WAS passed,
     # and calling it missing sends the operator hunting for a typo in the
     # flag name instead of the empty value.
@@ -232,7 +232,7 @@ def self_test() -> int:
     )
     record("empty_string_distinct", empty_ok, f"err={err1!r} code={code1}")
 
-    # Case 2 (BQ-13c): missing_distinct - a genuinely absent flag still
+    # Case 2 (BQ-13c): missing_distinct — a genuinely absent flag still
     # reports as missing, and nothing is written.
     _, err2, code2 = run_main(segment_args)
     missing_ok = (
@@ -243,7 +243,7 @@ def self_test() -> int:
     )
     record("missing_distinct", missing_ok, f"err={err2!r} code={code2}")
 
-    # Case 3: normal_append - a complete segment appends with the header.
+    # Case 3: normal_append — a complete segment appends with the header.
     out3, _, code3 = run_main(segment_args + ["--trigger", "threshold"])
     content = ledger.read_text(encoding="utf-8") if ledger.exists() else ""
     normal_ok = (
@@ -265,7 +265,7 @@ def self_test() -> int:
         except Exception:
             return {}
 
-    # Case 4: review_normal_append - a complete review row appends and
+    # Case 4: review_normal_append — a complete review row appends and
     # parses; without --review-tokens the optional key is omitted entirely
     # (asserted separately in case 8).
     ledger_r = scratch / "review.toml"
@@ -285,7 +285,7 @@ def self_test() -> int:
     )
     record("review_normal_append", review_ok, f"code={code4} content={content4!r}")
 
-    # Case 5: task_normal_append - the Ledger v2 record type appends with
+    # Case 5: task_normal_append — the Ledger v2 record type appends with
     # the cache split as bare integers, keys in schema order.
     ledger_t = scratch / "task.toml"
     _, _, code5 = run_main([
@@ -307,7 +307,7 @@ def self_test() -> int:
     )
     record("task_normal_append", task_ok, f"code={code5} content={content5!r}")
 
-    # Case 6: prepopulated_header_skip - appending to an existing non-empty
+    # Case 6: prepopulated_header_skip — appending to an existing non-empty
     # ledger never duplicates the header and preserves prior content
     # byte-for-byte as a prefix.
     before6 = ledger.read_text(encoding="utf-8")
@@ -327,7 +327,7 @@ def self_test() -> int:
     )
     record("prepopulated_header_skip", prepop_ok, f"code={code6}")
 
-    # Case 7: review_tokens_present - the optional key is written as a bare
+    # Case 7: review_tokens_present — the optional key is written as a bare
     # integer when passed.
     _, _, code7 = run_main([
         "--ledger", str(ledger_r), "--type", "review",
@@ -344,7 +344,7 @@ def self_test() -> int:
     )
     record("review_tokens_present", present_ok, f"code={code7}")
 
-    # Case 8: review_tokens_absent - the case-4 row, written without the
+    # Case 8: review_tokens_absent — the case-4 row, written without the
     # flag, carries no review_tokens key at all (omitted, never empty).
     absent_ok = len(reviews7) == 2 and "review_tokens" not in reviews7[0]
     record(
@@ -353,7 +353,7 @@ def self_test() -> int:
         f"row0={(reviews7[0] if reviews7 else None)!r}",
     )
 
-    # Case 9: task_missing_key - task validation reports a missing flag as
+    # Case 9: task_missing_key — task validation reports a missing flag as
     # missing, and writes nothing.
     ledger_tm = scratch / "task-missing.toml"
     _, err9, code9 = run_main([
@@ -371,7 +371,7 @@ def self_test() -> int:
     )
     record("task_missing_key", missing9_ok, f"err={err9!r} code={code9}")
 
-    # Case 10: task_empty_value - an empty value on a task key reports as
+    # Case 10: task_empty_value — an empty value on a task key reports as
     # empty (the BQ-13c distinction holds for the new type), writes nothing.
     _, err10, code10 = run_main([
         "--ledger", str(ledger_tm), "--type", "task",
@@ -410,7 +410,7 @@ def self_test() -> int:
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
 
-    # Case 11: concurrent_first_writers - 8 first-writers race one empty
+    # Case 11: concurrent_first_writers — 8 first-writers race one empty
     # ledger; exactly one header, 8 parseable records. Pre-fix, the header
     # decision was a stat check before open (TOCTOU): two first-writers
     # could both see an empty path and both emit the header. The race is
@@ -432,7 +432,7 @@ def self_test() -> int:
         f"codes={codes11} headers={headers11} parsed_rows={len(segs11)}",
     )
 
-    # Case 12: lock_timeout_loud - another process holds LOCK_EX past the
+    # Case 12: lock_timeout_loud — another process holds LOCK_EX past the
     # retry budget; the writer must refuse loudly on stderr, exit 1, and
     # append nothing. Deterministic pre-fix watch: the unlocked writer
     # succeeded while the lock was held.
@@ -473,7 +473,7 @@ def self_test() -> int:
 
     # Cases 13-17 (V1.3 review F7/F8): schema typing and path hardening.
 
-    # Case 13: numeric_id_stays_string - an all-digit id/plan renders as a
+    # Case 13: numeric_id_stays_string — an all-digit id/plan renders as a
     # quoted TOML string, never a bare integer. Pre-fix, toml_value rendered
     # any digit-shaped value bare, so id/plan types flapped between str and
     # int depending on the label's spelling.
@@ -497,7 +497,7 @@ def self_test() -> int:
     )
     record("numeric_id_stays_string", numeric_id_ok, f"code={code13} tasks={tasks13!r}")
 
-    # Case 14: nonnumeric_tokens_refused - a non-integer value on an
+    # Case 14: nonnumeric_tokens_refused — a non-integer value on an
     # integer-typed key refuses loudly and writes nothing. Pre-fix,
     # --input-tokens nope appended input_tokens = "nope" as a TOML string
     # and reported success.
@@ -518,7 +518,7 @@ def self_test() -> int:
     )
     record("nonnumeric_tokens_refused", nonnumeric_ok, f"err={err14!r} code={code14}")
 
-    # Case 15: control_chars_escaped_roundtrip - a value carrying a raw
+    # Case 15: control_chars_escaped_roundtrip — a value carrying a raw
     # newline round-trips through tomllib as the same string and cannot
     # inject a line into the ledger. Pre-fix, the newline landed raw and the
     # file became unparsable (or worse, parsed with injected keys).
@@ -541,7 +541,7 @@ def self_test() -> int:
     )
     record("control_chars_escaped_roundtrip", control_ok, f"code={code15} tasks={tasks15!r}")
 
-    # Case 16: symlink_refused - a ledger path whose final component is a
+    # Case 16: symlink_refused — a ledger path whose final component is a
     # symlink refuses loudly, writes nothing, and leaves the target
     # untouched (the hook-reachable writer must not follow a
     # project-controlled link outside the project).
@@ -562,7 +562,7 @@ def self_test() -> int:
     )
     record("symlink_refused", symlink_ok, f"err={err16!r} code={code16}")
 
-    # Case 17: fifo_refused - a FIFO at the ledger path refuses loudly
+    # Case 17: fifo_refused — a FIFO at the ledger path refuses loudly
     # without hanging (O_NONBLOCK on open; ENXIO with no reader, S_ISREG
     # check if a reader exists).
     fifo17 = scratch / "fifo.toml"
@@ -576,7 +576,7 @@ def self_test() -> int:
     fifo_ok = code17 == 1 and "REFUSED" in err17
     record("fifo_refused", fifo_ok, f"err={err17!r} code={code17}")
 
-    # Case 18 (V1.3 review i2): noncanonical_integers_refused - "01" (a
+    # Case 18 (V1.3 review i2): noncanonical_integers_refused — "01" (a
     # leading-zero integer tomllib rejects) and Unicode digits (isdigit-true
     # but not valid TOML) both refuse loudly and write nothing. Pre-fix,
     # str.isdigit() let both through bare and the writer reported success on
@@ -618,7 +618,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--ledger",
-        default=".paul/ledger.toml",
+        default=".pace/ledger.toml",
         help="Path to ledger.toml (created with the template header if missing)",
     )
     parser.add_argument(

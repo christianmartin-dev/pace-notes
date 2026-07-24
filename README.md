@@ -45,8 +45,11 @@ testing, irreversible actions, and other boundaries declared by the project.
 
 The [`engine/`](engine/) directory contains the PLAN, APPLY, and UNIFY
 workflows, command definitions, reference material, and templates for project
-state. A managed project stores its working state under `.paul/`, including
-`PROJECT.md`, `ROADMAP.md`, `STATE.md`, `paul.json`, and `paul.toml`.
+state. A managed project stores its working state under `.pace/`, including
+`PROJECT.md`, `ROADMAP.md`, `STATE.md`, `pace.json`, and `pace.toml`. Command
+definitions under [`engine/commands/pace/`](engine/commands/pace/) resolve
+workflows from the repository's own [`engine/workflows/`](engine/workflows/)
+tree.
 
 ### Forge
 
@@ -58,10 +61,12 @@ initial engine state for a target project.
 ### Runtime
 
 The [`runtime/`](runtime/) directory contains Python hooks for context-window
-governance and token-ledger capture, plus the `pds-run` wrapper for fresh
-headless execution segments. The governor checkpoints a restartable handoff
-before a session exceeds its configured threshold. The ledger hook derives
-usage from Claude Code transcript data.
+governance and token-ledger capture, plus the
+[`pds-run`](runtime/scripts/pds-run) driver script for fresh headless execution
+segments. The driver accepts `--pace-dir` when the state directory is not
+`.pace/`. The governor checkpoints a restartable handoff before a session
+exceeds its configured threshold. The ledger hook derives usage from Claude
+Code transcript data.
 
 ### Verify
 
@@ -69,7 +74,7 @@ The [`verify/`](verify/) directory contains the deterministic gate runner,
 append-only ledger writer, review verdict schema, and the optional cross-model
 review workflow. Gate results map to `DONE`, `DONE_WITH_CONCERNS`,
 `NEEDS_CONTEXT`, or `BLOCKED`, so a check that could not run is not reported
-as a pass.
+as a pass. The gate runner accepts `--manifest` to select a `pace.toml` file.
 
 ## Getting started
 
@@ -94,37 +99,33 @@ python3 verify/scripts/gate-runner.py --self-test
 python3 verify/scripts/ledger-append.py --self-test
 ```
 
-Start Claude Code from the repository root. The checked-in project command is
-then discoverable:
+The repository does not include a supported public installer. The command
+source is [`engine/commands/pace/`](engine/commands/pace/), and the complete
+surface uses the `/pace:*` namespace.
+
+After making those command definitions available to Claude Code, start
+Claude Code from the target project's root:
 
 ```bash
 claude
 ```
 
-Inside that session, begin Forge with an idea and target path:
+Initialize Pace Notes in that project:
 
 ```text
-/forge "describe the project" ~/dev/example-project
+/pace:init
 ```
 
-The current `/forge` command is repository-local and expects the session to
-start at this repository root. It can create and launch the target project,
-including its `.paul/` state and runtime hook configuration.
-
-Continuing the generated project through `/pace:*` or `/paul:*` currently
-requires a compatible framework installation at
-`~/.claude/paul-framework/`. The command aliases in
-`engine/commands/pace/` target that installed location. This repository does
-not yet provide a public installer or a supported migration procedure for
-that dependency, so copying the alias files alone is not a complete install.
+`/pace:init` creates the `.pace/` state layout. Continue with `/pace:plan`,
+approve the plan, run `/pace:apply`, and close the loop with `/pace:unify`.
+Use `/pace:verify` for guided acceptance testing. `/pace:help` lists the full
+command surface.
 
 ## Naming
 
-Pace Notes is the public project name. The `.paul/` directory, `paul.json`,
-`paul.toml`, `/paul:*` compatibility commands, and `pds-run` executable keep
-their existing names because they are part of the working interface.
-`/pace:*` provides the public command namespace when the compatible framework
-is installed.
+Pace Notes is the project name. Managed projects use `.pace/`, `pace.json`,
+and `pace.toml` for state. Workflow commands use the `/pace:*` namespace. The
+`pds-run` executable keeps its name as the driver script.
 
 ## Repository layout
 

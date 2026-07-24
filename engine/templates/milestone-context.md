@@ -1,6 +1,6 @@
 # Milestone Context Template
 
-Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-milestone to create-milestone.
+Template for `.pace/MILESTONE-CONTEXT.md` — temporary handoff from discuss-milestone to milestone creation.
 
 **Purpose:** Persist milestone discussion context across `/clear` boundaries. This is a handoff artifact, not permanent documentation.
 
@@ -12,11 +12,11 @@ Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-miles
 # Milestone Context
 
 **Generated:** {{DATE}}
-**Status:** Ready for /paul:create-milestone
+**Status:** Ready for milestone creation
 
 ## Features to Build
 
-[Features identified during discussion - the substance of this milestone]
+[Features identified during discussion — the substance of this milestone]
 
 - **{{FEATURE_1}}**: {{DESCRIPTION}}
 - **{{FEATURE_2}}**: {{DESCRIPTION}}
@@ -30,7 +30,7 @@ Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-miles
 
 ## Phase Mapping
 
-[How features map to phases - rough breakdown]
+[How features map to phases — rough breakdown]
 
 | Phase | Focus | Features |
 |-------|-------|----------|
@@ -53,7 +53,7 @@ Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-miles
 
 ---
 
-*This file is temporary. It will be deleted after /paul:create-milestone creates the milestone.*
+*This file is temporary. It will be deleted after the milestone is created.*
 *Do NOT commit this file to version control.*
 ```
 
@@ -66,7 +66,7 @@ Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-miles
 │                    MILESTONE CONTEXT LIFECYCLE                   │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  1. /paul:discuss-milestone                                      │
+│  1. discuss-milestone                                            │
 │     └─> Explores features, scope, constraints                    │
 │     └─> Creates MILESTONE-CONTEXT.md at end                      │
 │                                                                  │
@@ -74,7 +74,7 @@ Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-miles
 │     └─> Context persisted in file                                │
 │     └─> Session can be cleared                                   │
 │                                                                  │
-│  3. /paul:create-milestone                                       │
+│  3. milestone creation                                           │
 │     └─> Reads MILESTONE-CONTEXT.md                               │
 │     └─> Uses context to populate ROADMAP.md                      │
 │     └─> Deletes MILESTONE-CONTEXT.md after success               │
@@ -87,7 +87,7 @@ Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-miles
 ### Key Points
 
 1. **Created by:** `discuss-milestone` command at end of discussion
-2. **Consumed by:** `create-milestone` command
+2. **Consumed by:** `milestone` command
 3. **Deleted after:** Milestone successfully created
 4. **Not committed:** Exclude from version control (temporary artifact)
 
@@ -101,7 +101,7 @@ Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-miles
 |---------|---------|---------|
 | Features | User-facing capabilities to build | Defines milestone substance |
 | Scope | Version number, theme, phase count | Frames the work |
-| Phase Mapping | Rough feature-to-phase breakdown | Guides create-milestone |
+| Phase Mapping | Rough feature-to-phase breakdown | Guides milestone creation |
 | Constraints | Technical/business limits | Prevents scope creep |
 | Additional Context | Discussion notes, decisions | Preserves conversation |
 
@@ -110,7 +110,7 @@ Template for `.paul/MILESTONE-CONTEXT.md` - temporary handoff from discuss-miles
 | Avoid | Why |
 |-------|-----|
 | Technical implementation details | That comes during phase planning |
-| Detailed phase specifications | create-milestone handles that |
+| Detailed phase specifications | milestone creation handles that |
 | Code architecture decisions | Research phase work |
 | Exhaustive task lists | PLAN.md level of detail |
 
@@ -134,7 +134,7 @@ MILESTONE-CONTEXT.md: Created with discussion output
 STATE.md: Updated to note milestone discussion complete
 ```
 
-### After create-milestone
+### After milestone creation
 
 ```
 MILESTONE-CONTEXT.md: Deleted
@@ -150,7 +150,7 @@ STATE.md: Updated with new phase position
 # Milestone Context
 
 **Generated:** 2026-01-29
-**Status:** Ready for /paul:create-milestone
+**Status:** Ready for milestone creation
 
 ## Features to Build
 
@@ -162,7 +162,7 @@ STATE.md: Updated with new phase position
 
 **Suggested name:** v0.3 Roadmap & Milestone Management
 **Estimated phases:** 3
-**Focus:** Complete milestone management tooling for Pace Notes
+**Focus:** Complete milestone management tooling for Pace Notes framework
 
 ## Phase Mapping
 
@@ -175,7 +175,7 @@ STATE.md: Updated with new phase position
 ## Constraints
 
 - Templates first, then workflows, then commands (dependency order)
-- Keep commands simple - complex logic in workflows
+- Keep commands simple — complex logic in workflows
 
 ## Additional Context
 
@@ -185,6 +185,6 @@ STATE.md: Updated with new phase position
 
 ---
 
-*This file is temporary. It will be deleted after /paul:create-milestone creates the milestone.*
+*This file is temporary. It will be deleted after the milestone is created.*
 *Do NOT commit this file to version control.*
 ```

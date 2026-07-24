@@ -2,7 +2,7 @@
 
 ## Purpose
 
-done_when contracts are SPEC.md's only unit of completion. This reference defines the contract format - Check plus Evidence clause - and the status vocabulary GOAL.md's Progress Scorecard reports against. @forge/workflows/forge.md drafts these; @forge/workflows/gates.md verifies every one is machine-checkable before Approved.
+done_when contracts are SPEC.md's only unit of completion. This reference defines the contract format — Check plus Evidence clause — and the status vocabulary GOAL.md's Progress Scorecard reports against. @forge/workflows/forge.md drafts these; @forge/workflows/gates.md verifies every one is machine-checkable before Approved.
 
 ## Format
 
@@ -15,20 +15,20 @@ Every contract carries three fields. None are optional.
 **Passes when:** [exact condition]
 ```
 
-**Check** is what you run. **Evidence** is what it produces - the thing a reviewer looks at without re-doing your work. A Check without an Evidence clause is a promise, not a contract.
+**Check** is what you run. **Evidence** is what it produces — the thing a reviewer looks at without re-doing your work. A Check without an Evidence clause is a promise, not a contract.
 
 ## Status Vocabulary
 
-Same four statuses the Engine uses at the APPLY gate (see `engine/references/quality-principles.md`) - Forge and Engine share vocabulary so nothing needs translating at handoff.
+Same four statuses the Engine uses at the APPLY gate (see `engine/references/quality-principles.md`) — Forge and Engine share vocabulary so nothing needs translating at handoff.
 
 | Status | Meaning |
 |--------|---------|
 | `DONE` | Check ran clean, Evidence attached, condition met exactly |
-| `DONE_WITH_CONCERNS` | Check passed, but Evidence surfaces a non-blocking caveat - documented, not hidden |
-| `NEEDS_CONTEXT` | Check can't run yet - missing command, target, or credential; a stop-and-ask signal, not a failure |
+| `DONE_WITH_CONCERNS` | Check passed, but Evidence surfaces a non-blocking caveat — documented, not hidden |
+| `NEEDS_CONTEXT` | Check can't run yet — missing command, target, or credential; a stop-and-ask signal, not a failure |
 | `BLOCKED` | Check ran and failed, or a structural impediment prevents running it at all |
 
-GOAL.md's Progress Scorecard reports one of these four per DW-N, with the Evidence column holding the actual output or link - never a restated claim.
+GOAL.md's Progress Scorecard reports one of these four per DW-N, with the Evidence column holding the actual output or link — never a restated claim.
 
 ## Evidence Clause: Good vs Bad
 
@@ -65,7 +65,7 @@ Why bad: names no artifact. A reviewer has nothing to inspect except your word.
 ```markdown
 **Check:** The error messages are clear and helpful.
 ```
-Why bad: "clear and helpful" has no exit code. Rewrite as a command that inspects the actual message content, or drop it - @forge/workflows/gates.md rejects this at the Architecture Satisfaction gate.
+Why bad: "clear and helpful" has no exit code. Rewrite as a command that inspects the actual message content, or drop it — @forge/workflows/gates.md rejects this at the Architecture Satisfaction gate.
 
 **Evidence that requires trusting memory:**
 ```markdown

@@ -1,12 +1,12 @@
 <purpose>
-Turn a raw idea into SPEC.md + GOAL.md through a short collaborative intake - an ambiguity killer, not a questionnaire marathon. Ends by handing off to the closing gates; never writes code itself.
+Turn a raw idea into SPEC.md + GOAL.md through a short collaborative intake — an ambiguity killer, not a questionnaire marathon. Ends by handing off to the closing gates; never writes code itself.
 </purpose>
 
 <when_to_use>
 - A raw idea needs shape before any Engine work starts (no SPEC.md exists yet)
 - An existing SPEC.md has an ambiguous clause bounced back from @forge/workflows/gates.md
 - A proposed automation inside a spec needs re-scoping after failing the 4-Condition test
-- The session starts at the Pace Notes repo root (required both for /forge's own command discovery and for this workflow's @-references to resolve)
+- The session starts at the PDS repo root (required both for /forge's own command discovery and for this workflow's @-references to resolve)
 </when_to_use>
 
 <references>
@@ -25,11 +25,11 @@ Ask the user to describe the idea in a sentence or two, then name the closest fi
 
 | Type | Rigor | Signal |
 |------|-------|--------|
-| Utility | tight | Small tool, script, single-purpose - resists expansion |
-| Workflow | standard | Commands, automations, integrations - Claude Code tooling |
-| Application | deep | UI, data model, API, deployment - software people use |
+| Utility | tight | Small tool, script, single-purpose — resists expansion |
+| Workflow | standard | Commands, automations, integrations — Claude Code tooling |
+| Application | deep | UI, data model, API, deployment — software people use |
 
-> "Sounds like a **{type}** - {one-line reason}. That right?"
+> "Sounds like a **{type}** — {one-line reason}. That right?"
 
 Rigor governs pace for the rest of intake, not what gets asked:
 - **Tight:** one pass per section, push back on scope creep, converge fast
@@ -51,13 +51,13 @@ Record the resolved path alongside Type and Rigor; `draft_output` writes SPEC.md
 <step name="scope_conversation">
 ## Core Objectives and Exclusions
 
-Present both sections together - 1-2 at a time, never the whole intake at once. Adopt a coach posture: offer concrete suggestions, don't fire questions.
+Present both sections together — 1-2 at a time, never the whole intake at once. Adopt a coach posture: offer concrete suggestions, don't fire questions.
 
 **Core Objectives:** "What must the system do?" Push toward 3 to 5 numbered, testable objectives. If the user goes broad, constrain: "What's the minimum slice that proves the concept?"
 
-**Exclusions:** "What does this explicitly NOT do?" Anything not in Core Objectives and not in Exclusions is ambiguous - name it and force a decision before moving on. At tight rigor, one exclusion naming the nearest wrong solution is often enough; at deep rigor, enumerate the adjacent systems this could be mistaken for and rule each out.
+**Exclusions:** "What does this explicitly NOT do?" Anything not in Core Objectives and not in Exclusions is ambiguous — name it and force a decision before moving on. At tight rigor, one exclusion naming the nearest wrong solution is often enough; at deep rigor, enumerate the adjacent systems this could be mistaken for and rule each out.
 
-Wait for response after each round. Circle back only if a boundary is still fuzzy - do not re-ask settled ground.
+Wait for response after each round. Circle back only if a boundary is still fuzzy — do not re-ask settled ground.
 </step>
 
 <step name="done_when_pass">
@@ -70,7 +70,7 @@ Every check needs:
 - **Evidence:** the command output, log line, or artifact a reviewer can independently re-run or inspect
 - **Passes when:** the exact condition
 
-If a proposed check can't be answered with a command or artifact - only a judgment call - reject it and ask: "How would a machine verify this?" Do not accept "looks right" or "works well" as a check.
+If a proposed check can't be answered with a command or artifact — only a judgment call — reject it and ask: "How would a machine verify this?" Do not accept "looks right" or "works well" as a check.
 
 If any check implies a recurring loop or scheduled automation, flag it now: @forge/workflows/gates.md's 4-Condition test will run on it at gate_handoff.
 </step>
@@ -88,11 +88,11 @@ If any check implies a recurring loop or scheduled automation, flag it now: @for
 <step name="gate_handoff">
 ## Hand Off to the Closing Gates
 
-Route the approved draft to @forge/workflows/gates.md for the closing checks. No code before that gate clears - this holds even if the user is in a hurry.
+Route the approved draft to @forge/workflows/gates.md for the closing checks. No code before that gate clears — this holds even if the user is in a hurry.
 
 Report the gate result:
-- **Cleared:** SPEC.md status → Approved. Ready for Engine handoff - route to @forge/workflows/launch.md.
-- **Ambiguity named:** return to `scope_conversation` or `done_when_pass` with the specific clause the gate flagged. Do not guess at a fix - ask.
+- **Cleared:** SPEC.md status → Approved. Ready for Engine handoff — route to @forge/workflows/launch.md.
+- **Ambiguity named:** return to `scope_conversation` or `done_when_pass` with the specific clause the gate flagged. Do not guess at a fix — ask.
 - **Automation rejected:** return to `done_when_pass`, replace the rejected check with a manual-prompt check, name the failed condition in Exclusions.
 </step>
 

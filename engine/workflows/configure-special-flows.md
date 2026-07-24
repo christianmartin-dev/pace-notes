@@ -1,10 +1,10 @@
 <purpose>
-Configure specialized skill integrations for a Pace Notes project. Discovers available skills, prompts user to select applicable ones, maps skills to work types, and generates .paul/SPECIAL-FLOWS.md.
+Configure specialized skill integrations for a Pace Notes project. Discovers available skills, prompts user to select applicable ones, maps skills to work types, and generates .pace/SPECIAL-FLOWS.md.
 </purpose>
 
 <when_to_use>
 - During init when user has specialized skills/commands
-- Ad-hoc via `/paul:flows` command
+- Ad-hoc via the FLOWS workflow
 - When adding new skills to an existing project
 - When amending existing SPECIAL-FLOWS.md
 </when_to_use>
@@ -15,8 +15,10 @@ Can be run at any time without affecting PLAN/APPLY/UNIFY state.
 </loop_context>
 
 <required_reading>
-@.paul/PROJECT.md (project context)
-@.paul/SPECIAL-FLOWS.md (if exists, for amendment)
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/PROJECT.md (project context)
+.pace/SPECIAL-FLOWS.md (if exists, for amendment)
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -27,9 +29,9 @@ Can be run at any time without affecting PLAN/APPLY/UNIFY state.
 <process>
 
 <step name="check_existing" priority="first">
-1. Check if .paul/SPECIAL-FLOWS.md exists:
+1. Check if .pace/SPECIAL-FLOWS.md exists:
    ```bash
-   ls .paul/SPECIAL-FLOWS.md 2>/dev/null
+   ls .pace/SPECIAL-FLOWS.md 2>/dev/null
    ```
 2. If exists:
    ```
@@ -46,7 +48,7 @@ Can be run at any time without affecting PLAN/APPLY/UNIFY state.
 <step name="discover_available_skills">
 1. Read the vault God Node skill catalog for the full inventory:
    ```
-   @~/Documents/Obsidian Vault/God Nodes/Skills.md
+   the local skill catalog, if one exists (optional)
    ```
 
 2. Also scan for local/project-specific skills:
@@ -63,20 +65,20 @@ Can be run at any time without affecting PLAN/APPLY/UNIFY state.
 
    ```
    ════════════════════════════════════════
-   SKILL CATALOG (from vault God Nodes + local)
+   SKILL CATALOG (from optional local skill sources + local)
    ════════════════════════════════════════
 
    Recommended for this project:
-   - /skill-a - why it fits this project
-   - /skill-b - why it fits this project
+   - /skill-a — why it fits this project
+   - /skill-b — why it fits this project
 
    Also available (may be useful later):
-   - /skill-c - category
-   - /skill-d - category
+   - /skill-c — category
+   - /skill-d — category
    [... grouped by category: design, dev workflow, content, research, etc.]
 
    Project-local skills:
-   - /local-skill - description
+   - /local-skill — description
    [... or "None found"]
 
    Which skills apply to this project?
@@ -182,7 +184,7 @@ Repeat or ask "Add another asset? [y/n]"
 </step>
 
 <step name="generate_output">
-1. Create .paul/SPECIAL-FLOWS.md using template:
+1. Create .pace/SPECIAL-FLOWS.md using template:
    - Replace all {{placeholders}} with gathered data
    - Populate tables with skill mappings
    - Set timestamp to current date/time
@@ -191,7 +193,7 @@ Repeat or ask "Add another asset? [y/n]"
    ```markdown
    ## Specialized Flows
 
-   See: .paul/SPECIAL-FLOWS.md
+   See: .pace/SPECIAL-FLOWS.md
 
    Quick Reference:
    - /skill1 → Work type 1
@@ -204,7 +206,7 @@ Repeat or ask "Add another asset? [y/n]"
    SPECIAL-FLOWS CONFIGURED
    ════════════════════════════════════════
 
-   Created: .paul/SPECIAL-FLOWS.md
+   Created: .pace/SPECIAL-FLOWS.md
 
    Skills configured:
    - /skill1 (required) → Work type 1
@@ -215,7 +217,7 @@ Repeat or ask "Add another asset? [y/n]"
 
    ────────────────────────────────────────
    Verification will occur during UNIFY.
-   Run /paul:flows audit to check current phase.
+   Run the FLOWS workflow audit to check current phase.
    ────────────────────────────────────────
    ```
 </step>
@@ -236,8 +238,8 @@ Quick add a single skill without full configuration:
 <subcommand name="audit">
 Check current phase against declared flows:
 
-1. Read .paul/SPECIAL-FLOWS.md
-2. Read .paul/STATE.md for current phase
+1. Read .pace/SPECIAL-FLOWS.md
+2. Read .pace/STATE.md for current phase
 3. Check ROADMAP.md for phase skill requirements
 4. Display:
    ```
@@ -254,7 +256,7 @@ Check current phase against declared flows:
 <subcommand name="list">
 Display current configuration:
 
-1. Read .paul/SPECIAL-FLOWS.md
+1. Read .pace/SPECIAL-FLOWS.md
 2. Display formatted summary:
    ```
    SPECIAL-FLOWS CONFIGURATION
@@ -271,8 +273,8 @@ Display current configuration:
 </subcommand>
 
 <output>
-- `.paul/SPECIAL-FLOWS.md` created or updated
-- `.paul/PROJECT.md` updated with quick reference
+- `.pace/SPECIAL-FLOWS.md` created or updated
+- `.pace/PROJECT.md` updated with quick reference
 - User informed of configuration
 </output>
 
@@ -292,10 +294,10 @@ Enter skill names (comma-separated) or "skip":
 - Add new entries from this session
 - Update timestamp
 
-**No .paul/ directory:**
+**No .pace/ directory:**
 ```
 Pace Notes not initialized in this project.
-Run /paul:init first, or create .paul/ manually.
+Run project initialization first, or create .pace/ manually.
 ```
 
 **User provides invalid skill name:**

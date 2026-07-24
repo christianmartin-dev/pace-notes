@@ -15,15 +15,15 @@ Workflows don't use YAML frontmatter. Content starts immediately with semantic X
 
 Every workflow MUST have:
 
-1. `<purpose>` - What this workflow accomplishes (1-2 sentences)
-2. `<when_to_use>` - Decision criteria for invoking this workflow
-3. `<process>` - Container for execution steps
+1. `<purpose>` — What this workflow accomplishes (1-2 sentences)
+2. `<when_to_use>` — Decision criteria for invoking this workflow
+3. `<process>` — Container for execution steps
 
 ## Optional Sections
 
-- `<required_reading>` - Files to read before starting
-- `<loop_context>` - Current PLAN/APPLY/UNIFY phase awareness
-- `<references>` - @-references to load conceptual docs when relevant
+- `<required_reading>` — Files to read before starting
+- `<loop_context>` — Current PLAN/APPLY/UNIFY phase awareness
+- `<references>` — @-references to load conceptual docs when relevant
 
 ## Step Elements
 
@@ -31,7 +31,7 @@ When using `<step>` elements within `<process>`:
 
 ```xml
 <step name="load_project_state" priority="first">
-  Read .paul/STATE.md to determine current position.
+  Read .pace/STATE.md to determine current position.
   Verify loop phase matches expected phase for this workflow.
 </step>
 
@@ -49,7 +49,7 @@ When using `<step>` elements within `<process>`:
 
 ## Loop Phase Awareness
 
-Workflows should be aware of their position in the Pace Notes loop:
+Workflows should be aware of their position in the Plan-Apply-Unify loop:
 
 ```xml
 <loop_context>
@@ -97,8 +97,10 @@ Execute an approved PLAN by running tasks in order, verifying each, and recordin
 </when_to_use>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/phases/{phase}/{plan}-PLAN.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+- `.pace/STATE.md`
+- `.pace/phases/{phase}/{plan}-PLAN.md`
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <loop_context>
@@ -131,3 +133,5 @@ Next phase: UNIFY (after execution completes)
 
 </process>
 ```
+
+Use one guard keyed to the active contract at read time: its driven branch halts, and its interactive branch asks for the project root.

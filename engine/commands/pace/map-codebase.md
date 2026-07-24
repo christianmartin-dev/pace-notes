@@ -1,19 +1,25 @@
-<!-- Alias of ~/.claude/commands/paul/map-codebase.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+---
+name: pace:map-codebase
+description: Analyze an existing codebase into .pace/codebase/ via parallel Explore agents
+argument-hint:
+allowed-tools: [Read, Task, Bash, Write]
+---
+<!-- Source of truth: engine/commands/pace/map-codebase.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 <objective>
-Analyze existing codebase and create structured documentation in .paul/codebase/
+Analyze existing codebase and create structured documentation in .pace/codebase/
 
 Spawns parallel Explore agents to analyze technology stack, architecture, conventions, testing patterns, external integrations, and areas of concern.
 </objective>
 
 <execution_context>
-@src/workflows/map-codebase.md
+@engine/workflows/map-codebase.md
 </execution_context>
 
 <process>
-**Follow workflow:** @src/workflows/map-codebase.md
+**Follow workflow:** @engine/workflows/map-codebase.md
 
 The workflow implements:
-1. Check if .paul/codebase/ exists (offer refresh/update/skip)
+1. Check if .pace/codebase/ exists (offer refresh/update/skip)
 2. Create directory structure
 3. Spawn 4 parallel Explore agents:
    - Agent 1: Stack + Integrations (Technology Focus)
@@ -27,7 +33,7 @@ The workflow implements:
 </process>
 
 <success_criteria>
-- [ ] .paul/codebase/ directory created
+- [ ] .pace/codebase/ directory created
 - [ ] All 7 documents populated with findings
 - [ ] Documents include actual file paths (actionable)
 - [ ] Codebase map committed

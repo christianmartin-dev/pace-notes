@@ -1,6 +1,6 @@
 # GOAL.md Template
 
-Template for `GOAL.md` (project root) - the Goal Forge work plan, paired with SPEC.md.
+Template for `GOAL.md` (project root) — the Goal Forge work plan, paired with SPEC.md.
 
 **Purpose:** Translate SPEC.md's objectives and done_when contracts into a work plan the Engine can execute headlessly, with explicit boundaries on what needs human approval.
 
@@ -63,4 +63,4 @@ Work that requires a checkpoint before proceeding:
 
 ---
 
-*GOAL.md is produced by the Goal Forge stage and consumed headlessly by the Engine at launch - zero setup questions.*
+*GOAL.md is produced by the Goal Forge stage (Phase 2 of Pace Notes) and consumed headlessly by the Engine (Phase 1) at launch — zero setup questions.*

@@ -4,7 +4,7 @@ description: Remove a future (not started) phase
 argument-hint: "<phase-number-or-name>"
 allowed-tools: [Read, Write, Edit, Bash]
 ---
-<!-- Alias of ~/.claude/commands/paul/remove-phase.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/remove-phase.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Remove a future phase from the roadmap and clean up its directory.
@@ -13,19 +13,21 @@ Remove a future phase from the roadmap and clean up its directory.
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/roadmap-management.md
+@engine/workflows/roadmap-management.md
 </execution_context>
 
 <context>
 $ARGUMENTS
 
-@.paul/PROJECT.md
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
-Follow workflow: @~/.claude/paul-framework/workflows/roadmap-management.md
+Follow workflow: @engine/workflows/roadmap-management.md
 
 Execute: **remove-phase** operation
 </process>

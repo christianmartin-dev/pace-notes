@@ -13,7 +13,7 @@ Rules for editing files in `engine/commands/`.
 
 ```yaml
 ---
-name: paul:command-name
+name: pace:command-name
 description: One-line description
 argument-hint: "<required>" or "[optional]"
 allowed-tools: [Read, Write, Bash, Glob, Grep, Edit, AskUserQuestion]
@@ -22,11 +22,11 @@ allowed-tools: [Read, Write, Bash, Glob, Grep, Edit, AskUserQuestion]
 
 ## Section Order
 
-1. `<objective>` - What/why/when (always present)
-2. `<execution_context>` - @-references to workflows, templates, references
-3. `<context>` - Dynamic content: `$ARGUMENTS`, bash output, @file refs
-4. `<process>` or `<step>` elements - Implementation steps (thin, delegates to workflow)
-5. `<success_criteria>` - Measurable completion checklist
+1. `<objective>` — What/why/when (always present)
+2. `<execution_context>` — @-references to workflows, templates, references
+3. `<context>` — Dynamic content: `$ARGUMENTS`, bash output, @file refs
+4. `<process>` or `<step>` elements — Implementation steps (thin, delegates to workflow)
+5. `<success_criteria>` — Measurable completion checklist
 
 ## Core Principle
 
@@ -48,14 +48,16 @@ A command should fit on one screen. If it grows beyond that, logic belongs in a 
 <context>
 $ARGUMENTS
 
-@.paul/PROJECT.md
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 ```
 
-- `execution_context`: Static resources (workflows, templates, references from the framework)
-- `context`: Dynamic project state (from `.paul/` directory) and user arguments
+- `execution_context`: Static resources (workflows, templates, references from Pace Notes framework)
+- `context`: Dynamic project state (from `.pace/` directory) and user arguments
 
 ## Success Criteria Format
 
@@ -72,7 +74,7 @@ Use checkbox format. Each criterion must be objectively verifiable.
 
 ```markdown
 ---
-name: paul:plan
+name: pace:plan
 description: Enter PLAN phase for current or new plan
 argument-hint: "[phase-plan]"
 allowed-tools: [Read, Write, Glob, AskUserQuestion]
@@ -93,9 +95,11 @@ Create or continue a PLAN for the specified phase.
 <context>
 $ARGUMENTS
 
-@.paul/PROJECT.md
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+- `.pace/PROJECT.md`
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>

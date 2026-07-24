@@ -110,8 +110,8 @@ Plan 03: Visualization components
 - 3 medium tasks: ~75% (risky)
 </estimating_context>
 
-<paul_integration>
-**How this fits the Pace Notes loop:**
+<pace_integration>
+**How this fits the Plan-Apply-Unify loop:**
 
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
@@ -128,7 +128,7 @@ CARL context brackets automate these checks:
 - DEPLETED (<40%): Handoff or fresh agent
 
 Pace Notes provides the framework. CARL provides operational automation.
-</paul_integration>
+</pace_integration>
 
 <anti_patterns>
 

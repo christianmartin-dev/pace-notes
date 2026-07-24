@@ -1,9 +1,9 @@
 <purpose>
-Generate .paul/paul.json for an existing Pace Notes project that predates v1.1. Reads current STATE.md to populate fields accurately, falls back to sensible defaults if STATE.md is unreadable.
+Generate .pace/pace.json for an existing Pace Notes project that predates v1.1. Reads current STATE.md to populate fields accurately, falls back to sensible defaults if STATE.md is unreadable.
 </purpose>
 
 <when_to_use>
-- Project has .paul/ directory but no paul.json
+- Project has .pace/ directory but no pace.json
 - User needs BASE satellite auto-detection to work for this project
 - Migrating a pre-v1.1 project to v1.1+ infrastructure
 </when_to_use>
@@ -11,28 +11,28 @@ Generate .paul/paul.json for an existing Pace Notes project that predates v1.1. 
 <process>
 
 <step name="validate_preconditions" priority="first">
-1. Check .paul/ exists:
+1. Check .pace/ exists:
    ```bash
-   ls .paul/ 2>/dev/null
+   ls .pace/ 2>/dev/null
    ```
-   If missing: "No .paul/ directory found. Run /paul:init first."
+   If missing: "No .pace/ directory found. Run project initialization first."
    Stop.
 
-2. Check paul.json doesn't already exist:
+2. Check pace.json doesn't already exist:
    ```bash
-   ls .paul/paul.json 2>/dev/null
+   ls .pace/pace.json 2>/dev/null
    ```
-   If exists: "paul.json already exists. Nothing to do. BASE will detect this project on next session start."
+   If exists: "pace.json already exists. Nothing to do. BASE will detect this project on next session start."
    Stop.
 </step>
 
 <step name="read_state">
-Read .paul/STATE.md to extract current project state:
+Read .pace/STATE.md to extract current project state:
 ```bash
-cat .paul/STATE.md 2>/dev/null
+cat .pace/STATE.md 2>/dev/null
 ```
 
-Extract from STATE.md (best-effort - use defaults if not found):
+Extract from STATE.md (best-effort — use defaults if not found):
 - **project name**: infer from current directory name (`basename $(pwd)`)
 - **milestone name**: look for `Milestone:` line under `## Current Position`
 - **milestone version**: look for version in parentheses on `Milestone:` line (e.g., `(v1.0.0)`)
@@ -40,7 +40,7 @@ Extract from STATE.md (best-effort - use defaults if not found):
 - **phase number**: look for `Phase: N of M` line
 - **phase name**: text after the number on the Phase line (e.g., `Phase: 3 of 7 (Auth Layer)` → "Auth Layer")
 - **phase status**: if COMPLETE → "complete"; if Planning → "planning"; if active → "in_progress"; otherwise → "not_started"
-- **loop position**: check Loop Position section - if all three ✓ or IDLE → "IDLE"; if PLAN ✓ but APPLY ○ → "PLAN"; if APPLY ✓ but UNIFY ○ → "APPLY"; if UNIFY in progress → "UNIFY"
+- **loop position**: check Loop Position section — if all three ✓ or IDLE → "IDLE"; if PLAN ✓ but APPLY ○ → "PLAN"; if APPLY ✓ but UNIFY ○ → "APPLY"; if UNIFY in progress → "UNIFY"
 
 **Defaults if STATE.md missing or unparseable:**
 - name: directory name
@@ -50,8 +50,8 @@ Extract from STATE.md (best-effort - use defaults if not found):
 - loop: plan null, position "IDLE"
 </step>
 
-<step name="create_paul_json">
-Generate `.paul/paul.json` using extracted values:
+<step name="create_pace_json">
+Generate `.pace/pace.json` using extracted values:
 
 ```json
 {
@@ -81,19 +81,19 @@ Generate `.paul/paul.json` using extracted values:
 }
 ```
 
-Write to `.paul/paul.json`.
+Write to `.pace/pace.json`.
 </step>
 
 <step name="confirm">
 Report:
 ```
-paul.json created for [project_name]
+pace.json created for [project_name]
 
-.paul/paul.json registered with:
+.pace/pace.json registered with:
   name:      [project_name]
   version:   [version]
   milestone: [milestone_name] ([milestone_status])
-  phase:     [phase_number] - [phase_name] ([phase_status])
+  phase:     [phase_number] — [phase_name] ([phase_status])
   loop:      [loop_position]
 
 BASE will auto-detect and register this project on next session start.
@@ -103,5 +103,5 @@ BASE will auto-detect and register this project on next session start.
 </process>
 
 <output>
-`.paul/paul.json` created with current project state populated from STATE.md.
+`.pace/pace.json` created with current project state populated from STATE.md.
 </output>

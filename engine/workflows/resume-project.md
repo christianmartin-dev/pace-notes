@@ -22,7 +22,9 @@ No multiple options. Prevents decision fatigue. User can redirect if needed.
 </philosophy>
 
 <required_reading>
-@.paul/STATE.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -32,15 +34,18 @@ No multiple options. Prevents decision fatigue. User can redirect if needed.
 
 <process>
 
-<step name="verify_paul_exists" priority="first">
-1. Check for .paul/ directory:
+<step name="verify_pace_exists" priority="first">
+1. From the resolved project root stated while loading required reading, check for `.pace/STATE.md` using its absolute path:
    ```bash
-   ls .paul/STATE.md 2>/dev/null
+   PROJECT_ROOT="$(pwd -P)"
+   ls "$PROJECT_ROOT/.pace/STATE.md" 2>/dev/null
    ```
-2. If not found:
-   - "No Pace Notes project found. Run /paul:init first."
-   - Exit workflow
-3. If found: proceed with resume
+2. If not found in an interactive session:
+   - STOP and ask the user for the project root.
+   - Re-run the check from the user-provided root; never resolve `.pace/` against $HOME or the launch directory.
+   - If the user confirms that root is genuinely uninitialized, offer `/pace:init` (the init-project workflow) as the fallback, then exit the resume workflow.
+3. In a driven segment, the required-reading guard has already halted and ended the segment before this step; never ask a question here.
+4. If found: proceed with resume.
 </step>
 
 <step name="detect_handoffs">
@@ -48,7 +53,7 @@ No multiple options. Prevents decision fatigue. User can redirect if needed.
 
 1. Search for handoff files:
    ```bash
-   ls -t .paul/HANDOFF*.md 2>/dev/null | head -5
+   ls -t .pace/HANDOFF*.md 2>/dev/null | head -5
    ```
 
 2. If handoff argument provided ($ARGUMENTS):
@@ -57,7 +62,7 @@ No multiple options. Prevents decision fatigue. User can redirect if needed.
 
 3. If no argument but handoffs found:
    - Use most recent handoff (by modification time)
-   - Note: `.paul/HANDOFF-{context}.md` is standard pattern
+   - Note: `.pace/HANDOFF-{context}.md` is standard pattern
 
 4. Track handoff for lifecycle:
    - Store path for later archive/delete
@@ -65,7 +70,7 @@ No multiple options. Prevents decision fatigue. User can redirect if needed.
 </step>
 
 <step name="load_state">
-1. Read `.paul/STATE.md`
+1. Read `.pace/STATE.md`
 2. Extract:
    - Current Position (phase, plan, status)
    - Loop Position (PLAN/APPLY/UNIFY markers)
@@ -78,7 +83,7 @@ No multiple options. Prevents decision fatigue. User can redirect if needed.
 </step>
 
 <step name="verify_project_path" priority="before_load_context">
-**Project path disambiguation check.** Pace Notes uses relative `.paul/` paths, so cwd determines which project a command resolves against. When multiple Pace Notes projects exist on the machine (e.g., `~/.paul/` and `/path/to/other-project/.paul/`), a wrong cwd can pair a fresh terminal with the wrong project's STATE.md and handoff. This step catches that.
+**Project path disambiguation check.** Pace Notes uses relative `.pace/` paths, so cwd determines which project a command resolves against. When multiple Pace Notes projects exist on the machine (e.g., `~/.pace/` and `/path/to/other-project/.pace/`), a wrong cwd can pair a fresh terminal with the wrong project's STATE.md and handoff. This step catches that.
 
 1. If a handoff was detected in `detect_handoffs`:
    - Read its header and extract the `**Project Path:**` field.
@@ -106,7 +111,7 @@ No multiple options. Prevents decision fatigue. User can redirect if needed.
 
 4. Also check STATE.md Session Continuity `Project path:` line if present. Same logic: hard-fail on mismatch, soft-warn when absent, otherwise proceed.
 
-5. If the user passed a handoff path via `$ARGUMENTS` that resolves to an absolute path outside cwd's `.paul/`, that is an explicit override; skip the check and proceed.
+5. If the user passed a handoff path via `$ARGUMENTS` that resolves to an absolute path outside cwd's `.pace/`, that is an explicit override; skip the check and proceed.
 </step>
 
 <step name="load_resume_context">
@@ -130,10 +135,10 @@ Based on loop position, determine **exactly ONE** next action:
 
 | Loop State | Single Next Action |
 |------------|-------------------|
-| PLAN ○ (no plan yet) | `/paul:plan` |
-| PLAN ✓, APPLY ○ (plan awaiting approval) | `/paul:apply [plan-path]` |
-| PLAN ✓, APPLY ✓, UNIFY ○ (executed, not reconciled) | `/paul:unify [plan-path]` |
-| All ✓ (loop complete) | `/paul:plan` (next phase) |
+| PLAN ○ (no plan yet) | `/pace:plan` |
+| PLAN ✓, APPLY ○ (plan awaiting approval) | `/pace:apply [plan-path]` |
+| PLAN ✓, APPLY ✓, UNIFY ○ (executed, not reconciled) | `/pace:unify [plan-path]` |
+| All ✓ (loop complete) | `/pace:plan` (next phase) |
 | Blocked | "Address blocker: [specific issue]" |
 
 **Do NOT offer multiple options.** Pick the ONE correct action.
@@ -181,8 +186,8 @@ When user confirms next action (e.g., "yes", "1", "approved"):
 
 1. **Archive handoff** (if one was consumed):
    ```bash
-   mkdir -p .paul/handoffs/archive
-   mv .paul/HANDOFF-{context}.md .paul/handoffs/archive/
+   mkdir -p .pace/handoffs/archive
+   mv .pace/HANDOFF-{context}.md .pace/handoffs/archive/
    ```
    - Preserves history while removing from active path
    - Alternative: delete if archive not needed
@@ -190,7 +195,7 @@ When user confirms next action (e.g., "yes", "1", "approved"):
 2. **Clean orphaned handoffs:**
    ```bash
    # Find handoffs older than current phase
-   find .paul -maxdepth 1 -name "HANDOFF*.md" -mtime +7 -type f
+   find .pace -maxdepth 1 -name "HANDOFF*.md" -mtime +7 -type f
    ```
    - Move to archive or delete
    - Prevents accumulation of stale handoffs
@@ -214,7 +219,7 @@ When user confirms next action (e.g., "yes", "1", "approved"):
 <error_handling>
 **STATE.md corrupted or incomplete:**
 - Report what's missing
-- Suggest: `/paul:init` to reinitialize (destructive) or manual repair
+- Suggest: run project initialization to reinitialize (destructive) or manual repair
 
 **Conflicting information:**
 - STATE.md says X, but files suggest Y

@@ -1,6 +1,6 @@
 # STATE.md Template
 
-Template for `.paul/STATE.md` - the project's living memory.
+Template for `.pace/STATE.md` — the project's living memory.
 
 **Purpose:** Single source of truth for current position, accumulated context, and session continuity.
 
@@ -13,7 +13,7 @@ Template for `.paul/STATE.md` - the project's living memory.
 
 ## Project Reference
 
-See: .paul/PROJECT.md (updated [YYYY-MM-DD])
+See: .pace/PROJECT.md (updated [YYYY-MM-DD])
 
 **Core value:** [One-liner from PROJECT.md - the ONE thing that matters]
 **Current focus:** [Current milestone and phase name]
@@ -24,7 +24,7 @@ Milestone: [Name] ([version])
 Phase: [X] of [Y] ([Phase Name])
 Plan: [A] of [B] in current phase
 Status: [Ready to plan | Planning | Approved | Applying | Unifying | Complete | Blocked]
-Last activity: [YYYY-MM-DD HH:MM] - [What happened]
+Last activity: [YYYY-MM-DD HH:MM] — [What happened]
 
 Progress:
 - Milestone: [░░░░░░░░░░] 0%
@@ -115,7 +115,7 @@ Resume context: [Key information needed to continue]
 **One Safe Next Action:** [The single action the prior segment certified safe]
 
 ---
-*STATE.md - Updated after every significant action*
+*STATE.md — Updated after every significant action*
 *Size target: <100 lines (digest, not archive)*
 ```
 
@@ -145,7 +145,7 @@ Resume context: [Key information needed to continue]
 **Update:** After every phase/plan state change.
 
 ### Loop Position
-**Purpose:** Visual indicator of Pace Notes loop state.
+**Purpose:** Visual indicator of the Plan-Apply-Unify loop state.
 **States:**
 - Planning: PLAN active, APPLY/UNIFY pending
 - Applying: PLAN complete, APPLY active, UNIFY pending
@@ -192,7 +192,7 @@ Resume context: [Key information needed to continue]
 
 ### Restartable Handoff
 **Purpose:** The Active Contract for governor clear-and-resume and driven segments (see runtime/workflows/reload-protocol.md). Exactly six fields, no more.
-**Canonical format:** each field a bare bold paragraph, `**Field Name:** value` - never bullets. Every writer (launch seeding, governor checkpoint, driven segments) shares this shape; the pds-run extractor depends on it.
+**Canonical format:** each field a bare bold paragraph, `**Field Name:** value` — never bullets. Every writer (launch seeding, governor checkpoint, driven segments) shares this shape; the pds-run extractor depends on it.
 **Update:** At every governor checkpoint and before any driven segment ends.
 
 ---
@@ -207,7 +207,7 @@ STATE.md is a DIGEST, not an archive. If sections grow too large:
 - Keep only active blockers, remove resolved
 - Summarize instead of detail
 
-**Goal:** "Read once, know where we are" - if too long, that fails.
+**Goal:** "Read once, know where we are" — if too long, that fails.
 
 ---
 

@@ -4,7 +4,7 @@ description: Reconcile plan vs actual and close the loop
 argument-hint: "[plan-path]"
 allowed-tools: [Read, Write, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/unify.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/unify.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Reconcile plan versus actual results, create SUMMARY.md, and close the loop.
@@ -15,15 +15,17 @@ Creates SUMMARY.md documenting what was built, decisions made, and any deferred 
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/unify-phase.md
-@~/.claude/paul-framework/templates/SUMMARY.md
+@engine/workflows/unify-phase.md
+@engine/templates/SUMMARY.md
 </execution_context>
 
 <context>
 Plan path: $ARGUMENTS
 
-@.paul/STATE.md
-@{plan-path} (the PLAN.md being unified)
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
+Read the PLAN.md being unified from the project root.
 </context>
 
 <process>
@@ -35,7 +37,7 @@ Plan path: $ARGUMENTS
 </step>
 
 <step name="reconcile">
-Follow workflow: @~/.claude/paul-framework/workflows/unify-phase.md
+Follow workflow: @engine/workflows/unify-phase.md
 
 Compare plan to actual:
 - Which tasks completed as planned?

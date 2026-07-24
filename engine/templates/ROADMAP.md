@@ -1,6 +1,6 @@
 # ROADMAP.md Template
 
-Template for `.paul/ROADMAP.md` - the project's phase structure.
+Template for `.pace/ROADMAP.md` — the project's phase structure.
 
 **Purpose:** Define milestones and phases. Provides structure, not detailed tasks.
 
@@ -165,7 +165,7 @@ After completing first milestone, reorganize with milestone groupings:
 **Prerequisite:** v1.1 complete
 **Estimated phases:** [N]
 
-[Phase outlines without detailed plans - detail added when milestone begins]
+[Phase outlines without detailed plans — detail added when milestone begins]
 
 | Phase | Focus | Research |
 |-------|-------|----------|
@@ -177,7 +177,7 @@ After completing first milestone, reorganize with milestone groupings:
 ## ✅ Completed Milestones
 
 <details>
-<summary>v1.0 MVP (Phases 1-4) - Shipped YYYY-MM-DD</summary>
+<summary>v1.0 MVP (Phases 1-4) — Shipped YYYY-MM-DD</summary>
 
 ### Phase 1: [Name]
 **Goal:** [What was delivered]
@@ -325,4 +325,4 @@ When `Research: Likely`:
 - Phase details (collapsed by default)
 - Link to full milestone archive
 
-**Key principle:** Completed work should not consume visual space - collapse it.
+**Key principle:** Completed work should not consume visual space — collapse it.

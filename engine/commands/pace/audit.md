@@ -4,7 +4,7 @@ description: Run enterprise-grade architectural audit on current plan
 argument-hint: "[plan-path]"
 allowed-tools: [Read, Write, Edit, Glob, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/audit.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/audit.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Run a senior principal engineer + compliance review audit on the current PLAN.md.
@@ -17,18 +17,20 @@ Produces an AUDIT.md report in the same phase directory.
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/audit-plan.md
+@engine/workflows/audit-plan.md
 </execution_context>
 
 <context>
 Plan path: $ARGUMENTS
 
-@.paul/STATE.md
-@.paul/config.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+- `.pace/config.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
-**Follow workflow: @~/.claude/paul-framework/workflows/audit-plan.md**
+**Follow workflow: @engine/workflows/audit-plan.md**
 
 The workflow implements:
 1. Validate preconditions (PLAN exists, loop at PLAN complete)

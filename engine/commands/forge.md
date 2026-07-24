@@ -12,7 +12,7 @@ Run the Goal Forge: turn a raw idea into SPEC.md and GOAL.md via short collabora
 
 **When to use:** No SPEC.md exists yet, or an existing spec was bounced back from the gates for ambiguity.
 
-**Requires:** the session starts at the Pace Notes repo root: command discovery loads project commands from the session's starting directory, and every `@`-reference in this file (execution_context, templates, examples) resolves relative to it.
+**Requires:** the session starts at the PDS repo root: command discovery loads project commands from the session's starting directory, and every `@`-reference in this file (execution_context, templates, examples) resolves relative to it.
 </objective>
 
 <execution_context>

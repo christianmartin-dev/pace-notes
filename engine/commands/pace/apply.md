@@ -4,7 +4,7 @@ description: Execute an approved PLAN
 argument-hint: "[plan-path]"
 allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/apply.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/apply.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Execute an approved PLAN.md file, handling checkpoints as they occur.
@@ -15,14 +15,16 @@ Executes tasks in sequence, pauses at checkpoints for user input, reports comple
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/apply-phase.md
-@~/.claude/paul-framework/references/checkpoints.md
+@engine/workflows/apply-phase.md
+@engine/references/checkpoints.md
 </execution_context>
 
 <context>
 Plan path: $ARGUMENTS
 
-@.paul/STATE.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
@@ -36,7 +38,7 @@ Plan path: $ARGUMENTS
 </step>
 
 <step name="execute">
-Follow workflow: @~/.claude/paul-framework/workflows/apply-phase.md
+Follow workflow: @engine/workflows/apply-phase.md
 
 Execute tasks sequentially. For each task:
 - Read task definition

@@ -4,7 +4,7 @@ description: Generate comprehensive session handoff document
 argument-hint: "[context notes]"
 allowed-tools: [Read, Write]
 ---
-<!-- Alias of ~/.claude/commands/paul/handoff.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/handoff.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Generate a comprehensive handoff document synthesizing session activity, decisions, gaps, and next actions.
@@ -15,7 +15,9 @@ Generate a comprehensive handoff document synthesizing session activity, decisio
 </objective>
 
 <execution_context>
-@.paul/STATE.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </execution_context>
 
 <context>
@@ -79,7 +81,7 @@ Combine Claude's observations with user input:
 </step>
 
 <step name="generate_handoff">
-Create `.paul/HANDOFF-{date}-{context}.md`:
+Create `.pace/HANDOFF-{date}-{context}.md`:
 
 ```markdown
 # Pace Notes Session Handoff
@@ -153,7 +155,7 @@ Display confirmation:
 HANDOFF CREATED
 ════════════════════════════════════════
 
-Saved: .paul/HANDOFF-{date}-{context}.md
+Saved: .pace/HANDOFF-{date}-{context}.md
 
 Includes:
 - {N} accomplishments

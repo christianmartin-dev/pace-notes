@@ -4,7 +4,7 @@ description: Plan fixes for UAT issues from verify
 argument-hint: "<plan, e.g., '04-02'>"
 allowed-tools: [Read, Bash, Write, Glob, Grep, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/plan-fix.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/plan-fix.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Create FIX.md plan from UAT issues found during verify.
@@ -15,15 +15,17 @@ Create FIX.md plan from UAT issues found during verify.
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/references/plan-format.md
-@~/.claude/paul-framework/references/checkpoints.md
+@engine/references/plan-format.md
+@engine/references/checkpoints.md
 </execution_context>
 
 <context>
 Plan number: $ARGUMENTS (required - e.g., "04-02" or "10-01")
 
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
@@ -40,7 +42,7 @@ Error: Plan number required.
 
 Usage: /pace:plan-fix 04-02
 
-This creates a fix plan from .paul/phases/XX-name/{plan}-UAT.md
+This creates a fix plan from .pace/phases/XX-name/{plan}-UAT.md
 ```
 Exit.
 </step>
@@ -50,7 +52,7 @@ Exit.
 
 Search for matching UAT file:
 ```bash
-ls .paul/phases/*/{plan}-UAT.md 2>/dev/null
+ls .pace/phases/*/{plan}-UAT.md 2>/dev/null
 ```
 
 If not found:
@@ -104,7 +106,7 @@ Prioritize: Blocker → Major → Minor → Cosmetic
 <step name="write">
 **Write FIX.md:**
 
-Create `.paul/phases/XX-name/{plan}-FIX.md`:
+Create `.pace/phases/XX-name/{plan}-FIX.md`:
 
 ```markdown
 ---
@@ -132,14 +134,15 @@ Priority: {blocker count} blocker, {major count} major, {minor count} minor, {co
 </objective>
 
 <context>
-@.paul/STATE.md
-@.paul/ROADMAP.md
+Read these from the project root at execution time:
+.pace/STATE.md
+.pace/ROADMAP.md
 
 **Issues being fixed:**
-@.paul/phases/XX-name/{plan}-UAT.md
+.pace/phases/XX-name/{plan}-UAT.md
 
 **Original plan for reference:**
-@.paul/phases/XX-name/{plan}-PLAN.md
+.pace/phases/XX-name/{plan}-PLAN.md
 </context>
 
 <acceptance_criteria>
@@ -174,7 +177,7 @@ Before declaring plan complete:
 </success_criteria>
 
 <output>
-After completion, create `.paul/phases/XX-name/{plan}-FIX-SUMMARY.md`
+After completion, create `.pace/phases/XX-name/{plan}-FIX-SUMMARY.md`
 </output>
 ```
 </step>
@@ -187,7 +190,7 @@ After completion, create `.paul/phases/XX-name/{plan}-FIX-SUMMARY.md`
 FIX PLAN CREATED
 ════════════════════════════════════════
 
-{plan}-FIX.md - {N} issues to fix
+{plan}-FIX.md — {N} issues to fix
 
 | Severity | Count |
 |----------|-------|
@@ -204,7 +207,7 @@ Continue to APPLY?
 ```
 
 Use AskUserQuestion to get response.
-If approved: `/pace:apply .paul/phases/XX-name/{plan}-FIX.md`
+If approved: `/pace:apply .pace/phases/XX-name/{plan}-FIX.md`
 </step>
 
 </process>

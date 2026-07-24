@@ -19,8 +19,10 @@ Can be invoked at any time during a milestone.
 </loop_context>
 
 <required_reading>
-@.paul/ROADMAP.md
-@.paul/STATE.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/ROADMAP.md
+.pace/STATE.md
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -39,7 +41,7 @@ Can be invoked at any time during a milestone.
 3. Calculate next phase number = highest + 1
 
 **If no active milestone:**
-- Error: "No active milestone. Run /paul:milestone first."
+- Error: "No active milestone. Run the MILESTONE workflow first."
 - Exit workflow
 </step>
 
@@ -81,7 +83,7 @@ Update ROADMAP.md:
    ### Phase {next_number}: {phase_name}
 
    Focus: {phase_description}
-   Plans: TBD (defined during /paul:plan)
+   Plans: TBD (defined during PLAN)
    Status: Not started
    ```
 
@@ -92,7 +94,7 @@ Update ROADMAP.md:
 Create phase directory:
 
 ```bash
-mkdir -p .paul/phases/{NN}-{phase-slug}
+mkdir -p .pace/phases/{NN}-{phase-slug}
 ```
 
 Where:
@@ -105,7 +107,7 @@ Update STATE.md:
 
 1. **Last activity:**
    ```markdown
-   Last activity: {timestamp} - Added Phase {number}: {name}
+   Last activity: {timestamp} — Added Phase {number}: {name}
    ```
 
 2. **Decisions (add to table):**
@@ -123,7 +125,7 @@ PHASE ADDED
 ════════════════════════════════════════
 
 Phase {number}: {name}
-Directory: .paul/phases/{slug}/
+Directory: .pace/phases/{slug}/
 
 {milestone_name} now has {total} phases.
 
@@ -149,7 +151,7 @@ Continue with current work or plan this phase later.
 3. Check phase status
 
 **Validation rules:**
-- Phase must be "Not started" - cannot remove in-progress or complete phases
+- Phase must be "Not started" — cannot remove in-progress or complete phases
 - Phase must be in current milestone
 - Cannot remove if it's the only remaining phase
 
@@ -176,7 +178,7 @@ Status: Not started
 
 This will:
 - Remove from ROADMAP.md
-- Delete .paul/phases/{slug}/ (if empty)
+- Delete .pace/phases/{slug}/ (if empty)
 - Renumber subsequent phases
 
 [1] Yes, remove | [2] Cancel
@@ -209,11 +211,11 @@ Update ROADMAP.md:
 Handle phase directory:
 
 ```bash
-rmdir .paul/phases/{NN}-{slug} 2>/dev/null
+rmdir .pace/phases/{NN}-{slug} 2>/dev/null
 ```
 
 **If directory not empty:**
-- Warn: "Directory not empty - preserved at .paul/phases/{slug}/"
+- Warn: "Directory not empty — preserved at .pace/phases/{slug}/"
 - User can manually delete if desired
 
 **If directory empty or doesn't exist:**
@@ -226,11 +228,11 @@ rmdir .paul/phases/{NN}-{slug} 2>/dev/null
 Renumber phase directories to match ROADMAP.md:
 
 ```bash
-mv .paul/phases/08-name .paul/phases/07-name
-mv .paul/phases/09-name .paul/phases/08-name
+mv .pace/phases/08-name .pace/phases/07-name
+mv .pace/phases/09-name .pace/phases/08-name
 ```
 
-**Note:** This is why we only allow removing "Not started" phases - they have no artifacts yet.
+**Note:** This is why we only allow removing "Not started" phases — they have no artifacts yet.
 </step>
 
 <step name="remove_update_state">
@@ -238,7 +240,7 @@ Update STATE.md:
 
 1. **Last activity:**
    ```markdown
-   Last activity: {timestamp} - Removed Phase {number}: {name}
+   Last activity: {timestamp} — Removed Phase {number}: {name}
    ```
 
 2. **Decisions (add to table):**
@@ -318,7 +320,7 @@ STATE.md updated ✓
 
 <error_handling>
 **No active milestone:**
-- Route to /paul:milestone or /paul:init
+- Route to the MILESTONE workflow or project initialization
 
 **Phase directory not empty:**
 - Preserve directory, warn user

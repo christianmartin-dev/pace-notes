@@ -1,6 +1,6 @@
 # UAT Issues Template
 
-Template for `.paul/phases/XX-name/{phase}-{plan}-UAT.md` - issues discovered during user acceptance testing.
+Template for `.pace/phases/XX-name/{phase}-{plan}-UAT.md` — issues discovered during user acceptance testing.
 
 **Purpose:** Capture problems found during verify-work workflow. Unlike global ISSUES.md (for deferred enhancements), this file tracks bugs and problems in specific delivered work.
 
@@ -39,7 +39,7 @@ Template for `.paul/phases/XX-name/{phase}-{plan}-UAT.md` - issues discovered du
 [Moved here after fix plan executes and fixes are verified]
 
 ### UAT-001: [Brief description]
-**Resolved:** [date] - Fixed in {phase}-{plan}-FIX.md
+**Resolved:** [date] — Fixed in {phase}-{plan}-FIX.md
 **Commit:** [hash]
 
 ---
@@ -76,7 +76,7 @@ Template for `.paul/phases/XX-name/{phase}-{plan}-UAT.md` - issues discovered du
 # UAT Issues: Phase 5 Plan 2
 
 **Tested:** 2026-01-15
-**Source:** .paul/phases/05-auth/05-02-SUMMARY.md
+**Source:** .pace/phases/05-auth/05-02-SUMMARY.md
 **Tester:** User via verify-work workflow
 
 ## Open Issues

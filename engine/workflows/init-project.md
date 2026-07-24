@@ -1,9 +1,9 @@
 <purpose>
-Initialize Pace Notes structure in a new project. Creates .paul/ directory with PROJECT.md, ROADMAP.md, STATE.md, and phases/ directory. Gathers project context through a type-adapted requirements walkthrough before populating files - instead of leaving skeleton placeholders for planning to fill.
+Initialize Pace Notes structure in a new project. Creates .pace/ directory with PROJECT.md, ROADMAP.md, STATE.md, and phases/ directory. Gathers project context through a type-adapted requirements walkthrough before populating files — instead of leaving skeleton placeholders for planning to fill.
 </purpose>
 
 <when_to_use>
-- Starting Pace Notes in a project that doesn't have .paul/ directory
+- Starting Pace Notes in a project that doesn't have .pace/ directory
 - User explicitly requests project initialization
 - Beginning a new project from scratch
 </when_to_use>
@@ -15,17 +15,17 @@ After init, project is ready for first PLAN.
 
 <philosophy>
 **Flow and momentum:** Init should feel like the natural start of work, not a chore.
-- Ask questions conversationally - instead of presenting all sections at once, because users disengage when faced with a wall of questions
+- Ask questions conversationally — instead of presenting all sections at once, because users disengage when faced with a wall of questions
 - Populate files from answers (user doesn't edit templates)
-- Adapt depth to what the user is actually building - instead of one-size-fits-all, because a CLI tool and a SaaS platform need different scoping depth
+- Adapt depth to what the user is actually building — instead of one-size-fits-all, because a CLI tool and a SaaS platform need different scoping depth
 - End with ONE next action
 - Build momentum into planning
 </philosophy>
 
 <references>
 @engine/templates/config.md
-@engine/templates/paul-json.md
-@engine/templates/paul.toml
+@engine/templates/pace-json.md
+@engine/templates/pace.toml
 @engine/references/sonarqube-integration.md
 @runtime/hooks/governor.py
 </references>
@@ -33,13 +33,13 @@ After init, project is ready for first PLAN.
 <process>
 
 <step name="check_existing" priority="first">
-1. Check if .paul/ directory exists:
+1. Check if .pace/ directory exists:
    ```bash
-   ls .paul/ 2>/dev/null
+   ls .pace/ 2>/dev/null
    ```
 2. If exists:
    - "Pace Notes already initialized in this project."
-   - Route to `/paul:resume` or `/paul:progress`
+   - Route to the RESUME or PROGRESS workflow
    - Exit this workflow
 3. If not exists: proceed with initialization
 </step>
@@ -57,7 +57,7 @@ After init, project is ready for first PLAN.
      Found PLANNING.md in this directory.
 
      This file contains project requirements that can populate your Pace Notes setup
-     automatically - instead of answering setup questions from scratch.
+     automatically — instead of answering setup questions from scratch.
 
      [1] Yes, import from PLANNING.md
      [2] No, start fresh
@@ -78,7 +78,7 @@ After init, project is ready for first PLAN.
 <step name="create_structure">
 Create directories first (gives immediate feedback):
 ```bash
-mkdir -p .paul/phases
+mkdir -p .pace/phases
 ```
 
 Display:
@@ -90,7 +90,7 @@ Before planning, I need to understand what you're building.
 </step>
 
 <step name="gather_core_value">
-**Ask ONE question at a time - instead of batching questions, because single-question flow produces more thoughtful answers and builds conversational momentum.**
+**Ask ONE question at a time — instead of batching questions, because single-question flow produces more thoughtful answers and builds conversational momentum.**
 
 **Question 1: Core Value**
 ```
@@ -134,22 +134,22 @@ Store as `project_name`.
 </step>
 
 <step name="detect_project_type">
-**Determine what kind of project this is - instead of assuming everything is a software application, because Pace Notes manages campaigns, workflows, and other non-code projects equally well.**
+**Determine what kind of project this is — instead of assuming everything is a software application, because Pace Notes manages campaigns, workflows, and other non-code projects equally well.**
 
 Present type selection:
 ```
 What kind of project is this?
 
-[1] Application - software (web app, CLI, API, mobile app)
-[2] Campaign - marketing (funnel, ads, email sequence, launch)
-[3] Workflow - automation (integrations, processes, pipelines)
-[4] Other - tell me what you're building
+[1] Application — software (web app, CLI, API, mobile app)
+[2] Campaign — marketing (funnel, ads, email sequence, launch)
+[3] Workflow — automation (integrations, processes, pipelines)
+[4] Other — tell me what you're building
 ```
 
 Wait for user response.
 
 **If "4" or "other":**
-- Ask: "Describe it briefly - I'll adapt the setup questions."
+- Ask: "Describe it briefly — I'll adapt the setup questions."
 - Store response, proceed with universal sections only
 
 Store as `project_type`.
@@ -159,22 +159,22 @@ Store as `project_type`.
 - **Standard:** typical scope for the type → store `complexity = standard`
 - **Complex:** multi-service, multi-channel, enterprise, or user mentions multiple major systems → store `complexity = complex`
 
-Do NOT ask the user about complexity - infer it. If uncertain, default to `standard`.
+Do NOT ask the user about complexity — infer it. If uncertain, default to `standard`.
 </step>
 
 <step name="requirements_walkthrough">
-**Type-adapted requirements gathering. Work through sections conversationally - offer concrete suggestions when the user is stuck, push toward decisions when it's time, let ideas breathe when they need space.**
+**Type-adapted requirements gathering. Work through sections conversationally — offer concrete suggestions when the user is stuck, push toward decisions when it's time, let ideas breathe when they need space.**
 
 **Style rules:**
-- Present 1-2 related sections at a time, not all at once - instead of dumping every question, because focused conversations produce deeper answers
-- If the user already addressed something naturally in prior answers, acknowledge it and move on - instead of re-asking, because repetition kills momentum
+- Present 1-2 related sections at a time, not all at once — instead of dumping every question, because focused conversations produce deeper answers
+- If the user already addressed something naturally in prior answers, acknowledge it and move on — instead of re-asking, because repetition kills momentum
 - Offer concrete suggestions: "For this kind of project, most builders use X because..." or "Given your timeline, you might consider Y"
 - If the user is stuck, propose a direction: "Here's one way this could work: ..."
-- If the user is going too broad, gently constrain: "That's ambitious - what's the minimum slice that proves the concept?"
+- If the user is going too broad, gently constrain: "That's ambitious — what's the minimum slice that proves the concept?"
 
 **Section routing by type:**
 
-**Application projects - ask in this order:**
+**Application projects — ask in this order:**
 1. **Tech Stack:** "Do you have a stack in mind, or exploring? What's the deployment target?" (Suggest: "For solo builders, Next.js + SQLite ships fast. For teams, consider what everyone knows.")
 2. **Core Features:** "What are the 3-5 things a user does in this app? What's the minimum slice that proves the concept?"
 3. **Data Model (skip if complexity=simple):** "What are the core things this app tracks? How do they relate? Start with 3-5 entities."
@@ -182,21 +182,21 @@ Do NOT ask the user about complexity - infer it. If uncertain, default to `stand
 5. **Known Constraints:** "Any auth requirements? External APIs you need to integrate? Compliance needs? Hard timeline?"
 6. **Success Criteria:** "What does 'working' look like? How will you know this project succeeded?"
 
-**Campaign projects - ask in this order:**
+**Campaign projects — ask in this order:**
 1. **Deliverables:** "What are the deliverables? (landing pages, emails, ad copy, video scripts, etc.)"
 2. **Platforms & Tools:** "What platforms are you using? (GHL, ClickFunnels, Mailchimp, Meta Ads, etc.)"
 3. **Target Audience:** "Who is this for? What channels will you reach them on? What's the timeline?"
 4. **Known Constraints:** "Budget limits? Brand guidelines? Approval chains? Hard deadlines?"
 5. **Success Metrics:** "What metrics define success? (conversion rate, open rate, ROAS, lead volume, etc.)"
 
-**Workflow projects - ask in this order:**
+**Workflow projects — ask in this order:**
 1. **Automation Scope:** "What does this automate? What triggers it?"
 2. **Integrations & Tools:** "What systems does this connect? APIs, webhooks, platforms involved?"
-3. **Data Flow:** "What data goes in, what comes out? Where does it execute - cron, webhook, manual trigger?"
+3. **Data Flow:** "What data goes in, what comes out? Where does it execute — cron, webhook, manual trigger?"
 4. **Known Constraints:** "Rate limits? Auth requirements? Error handling needs? SLAs?"
 5. **Success Criteria:** "What does 'done' look like? How do you verify it works?"
 
-**Other projects - universal sections only:**
+**Other projects — universal sections only:**
 1. **Core Deliverables:** "What are the main things this project produces or delivers?"
 2. **Tools Involved:** "What tools, platforms, or technologies are involved?"
 3. **Known Constraints:** "Any hard limits, requirements, or timeline constraints?"
@@ -215,13 +215,13 @@ Wait for user response at each section boundary before proceeding.
 <step name="seed_recommendation">
 EXCLUDED-V1
 
-Pace Notes v1 replaces SEED with the Goal Forge stage; there is no `/seed` install or handoff in this fork. Complex or thin-answer projects proceed directly to `create_project_md` with whatever was gathered in the requirements walkthrough above - deeper spec-ambiguity gating (done_when contracts, the Architecture Satisfaction test) belongs to Goal Forge once it's built.
+PDS V1 replaces SEED with the Goal Forge stage (Phase 2 of PDS); there is no `/seed` install or handoff in this fork. Complex or thin-answer projects proceed directly to `create_project_md` with whatever was gathered in the requirements walkthrough above — deeper spec-ambiguity gating (done_when contracts, the Architecture Satisfaction test) belongs to Goal Forge once it's built.
 </step>
 
 <step name="create_project_md">
-**Generate PROJECT.md populated from walkthrough data - instead of skeleton placeholders, because plans built against real requirements produce better output.**
+**Generate PROJECT.md populated from walkthrough data — instead of skeleton placeholders, because plans built against real requirements produce better output.**
 
-Create `.paul/PROJECT.md`:
+Create `.pace/PROJECT.md`:
 
 ```markdown
 # [project_name]
@@ -245,9 +245,9 @@ Create `.paul/PROJECT.md`:
 
 ## Requirements
 
-### Core [Features / Deliverables / Automation Scope - label adapts by type]
+### Core [Features / Deliverables / Automation Scope — label adapts by type]
 
-[Populated from walkthrough - the 3-5 core items identified]
+[Populated from walkthrough — the 3-5 core items identified]
 - [item 1]
 - [item 2]
 - [item 3]
@@ -267,11 +267,11 @@ None yet.
 ## Constraints
 
 ### Technical Constraints
-[Populated from known constraints - tech/platform/deployment limits]
+[Populated from known constraints — tech/platform/deployment limits]
 - [constraint 1]
 
 ### Business Constraints
-[Populated from known constraints - timeline, budget, dependencies]
+[Populated from known constraints — timeline, budget, dependencies]
 - [constraint 1]
 
 ## Key Decisions
@@ -284,14 +284,14 @@ None yet.
 
 | Metric | Target | Current | Status |
 |--------|--------|---------|--------|
-[Populated from success criteria walkthrough - label adapts by type]
+[Populated from success criteria walkthrough — label adapts by type]
 | [metric 1] | [target] | - | Not started |
 
 ## Tech Stack / Tools
 
 | Layer | Technology | Notes |
 |-------|------------|-------|
-[Populated from tech stack / platforms / tools walkthrough - adapts by type]
+[Populated from tech stack / platforms / tools walkthrough — adapts by type]
 [Application: Framework, DB, Hosting, Auth, etc.]
 [Campaign: Platform, Ad tools, Email tool, etc.]
 [Workflow: Integration platform, APIs, Scheduler, etc.]
@@ -302,11 +302,11 @@ None yet.
 
 **If PLANNING.md was imported:** Populate all sections from parsed PLANNING.md data instead of walkthrough data. Preserve all decisions, tech stack choices, phase breakdowns, and constraints from the original document.
 
-**Fallback:** If any section has no data from the walkthrough (user skipped or answered minimally), use a single-line placeholder: `- To be defined during /paul:plan` - instead of multi-line placeholder blocks, because minimal placeholders signal "not yet explored" without cluttering the document.
+**Fallback:** If any section has no data from the walkthrough (user skipped or answered minimally), use a single-line placeholder: `- To be defined during PLAN` — instead of multi-line placeholder blocks, because minimal placeholders signal "not yet explored" without cluttering the document.
 </step>
 
 <step name="create_roadmap_md">
-Create `.paul/ROADMAP.md`:
+Create `.pace/ROADMAP.md`:
 
 ```markdown
 # Roadmap: [project_name]
@@ -327,7 +327,7 @@ Phases: 0 of TBD complete
 
 ## Phase Details
 
-Phases will be defined during `/paul:plan`.
+Phases will be defined during PLAN.
 
 ---
 *Roadmap created: [timestamp]*
@@ -337,17 +337,17 @@ Note: Phase details are populated during planning, not init.
 </step>
 
 <step name="create_state_md">
-Create `.paul/STATE.md`:
+Create `.pace/STATE.md`:
 
 ```markdown
 # Project State
 
 ## Project Reference
 
-See: .paul/PROJECT.md (updated [timestamp])
+See: .pace/PROJECT.md (updated [timestamp])
 
 **Core value:** [core_value]
-**Current focus:** Project initialized - ready for planning
+**Current focus:** Project initialized — ready for planning
 
 ## Current Position
 
@@ -355,7 +355,7 @@ Milestone: v0.1 Initial Release
 Phase: Not yet defined
 Plan: None yet
 Status: Ready to create roadmap and first PLAN
-Last activity: [timestamp] - Project initialized
+Last activity: [timestamp] — Project initialized
 
 Progress:
 - Milestone: [░░░░░░░░░░] 0%
@@ -383,20 +383,20 @@ None yet.
 
 Last session: [timestamp]
 Stopped at: Project initialization complete
-Next action: Run /paul:plan to define phases and first plan
-Resume file: .paul/PROJECT.md
+Next action: PLAN — define phases and first plan
+Resume file: .pace/PROJECT.md
 
 ---
-*STATE.md - Updated after every significant action*
+*STATE.md — Updated after every significant action*
 ```
 </step>
 
-<step name="create_paul_json">
+<step name="create_pace_json">
 **Create satellite manifest for external system discovery.**
 
-Reference: @engine/templates/paul-json.md
+Reference: @engine/templates/pace-json.md
 
-Create `.paul/paul.json`:
+Create `.pace/pace.json`:
 ```json
 {
   "name": "[project_name]",
@@ -425,20 +425,20 @@ Create `.paul/paul.json`:
 }
 ```
 
-**Note:** paul.json is infrastructure - no extra display or user prompts needed.
+**Note:** pace.json is infrastructure — no extra display or user prompts needed.
 </step>
 
-<step name="create_paul_toml">
-**Create the BASE v2 manifest - context governor config + gates config.**
+<step name="create_pace_toml">
+**Create the BASE v2 manifest — context governor config + gates config.**
 
-Reference: @engine/templates/paul.toml
+Reference: @engine/templates/pace.toml
 
-Create `.paul/paul.toml` from the template, populated with the same values
-already used for `paul.json` above (`project_name`, milestone name/version,
+Create `.pace/pace.toml` from the template, populated with the same values
+already used for `pace.json` above (`project_name`, milestone name/version,
 phase 0, `loop_position = "IDLE"`, both timestamps). Keep the `[governor]`
 block and the commented `[[gate]]` examples exactly as written in the
-template - init does not invent real gate commands; those are added later
-via `/paul:plan` or `/paul:config`.
+template — init does not invent real gate commands; those are added later
+via the PLAN or CONFIG workflow.
 
 ```toml
 [project]
@@ -455,14 +455,14 @@ threshold = 0.20
 reprime_budget_tokens = 10000
 thrash_guard = true
 
-# [[gate]] - deterministic per-task gate, run by verify/scripts/gate-runner.py.
-# Commented until the project defines real gates (see @engine/templates/paul.toml
+# [[gate]] — deterministic per-task gate, run by verify/scripts/gate-runner.py.
+# Commented until the project defines real gates (see @engine/templates/pace.toml
 # for the full commented example block: name / run / required per gate).
 ```
 
-**Note:** `paul.json` stays the loop-position manifest read by `pds-run` and
-satellite systems in V1. `paul.toml` carries governor config and `[[gate]]`
-entries only - the two manifests are not merged this phase.
+**Note:** `pace.json` stays the loop-position manifest read by `pds-run` and
+satellite systems in V1. `pace.toml` carries governor config and `[[gate]]`
+entries only — the two manifests are not merged this phase.
 </step>
 
 <step name="wire_governor_hook">
@@ -471,8 +471,8 @@ PostToolUse hooks.**
 
 Reference: @runtime/hooks/governor.py, @runtime/hooks/ledger-capture.py
 
-1. Resolve the absolute filesystem paths to this Pace Notes repo's
-   `runtime/hooks/governor.py` and `runtime/hooks/ledger-capture.py` - the
+1. Resolve the absolute filesystem paths to this PDS repo's
+   `runtime/hooks/governor.py` and `runtime/hooks/ledger-capture.py` — the
    same repo that contains this `init-project.md` workflow file. Never
    write a path relative to the target project; the target project's
    working directory is not this repo's working directory.
@@ -492,7 +492,7 @@ Reference: @runtime/hooks/governor.py, @runtime/hooks/ledger-capture.py
            "hooks": [
              {
                "type": "command",
-               "command": "[absolute path to Pace Notes repo]/runtime/hooks/governor.py"
+               "command": "[absolute path to PDS repo]/runtime/hooks/governor.py"
              }
            ]
          },
@@ -501,7 +501,7 @@ Reference: @runtime/hooks/governor.py, @runtime/hooks/ledger-capture.py
            "hooks": [
              {
                "type": "command",
-               "command": "[absolute path to Pace Notes repo]/runtime/hooks/ledger-capture.py"
+               "command": "[absolute path to PDS repo]/runtime/hooks/ledger-capture.py"
              }
            ]
          }
@@ -509,7 +509,7 @@ Reference: @runtime/hooks/governor.py, @runtime/hooks/ledger-capture.py
      }
    }
    ```
-4. **If it exists:** merge in - never overwrite an existing hooks block or
+4. **If it exists:** merge in — never overwrite an existing hooks block or
    another event's config:
    - Governor entry: append a hook entry using the same absolute path
      (matcher `"*"`, event `PostToolUse`) into the existing
@@ -518,7 +518,7 @@ Reference: @runtime/hooks/governor.py, @runtime/hooks/ledger-capture.py
      at all; if one is already present, never overwrite it.
    - Ledger-capture entry (added 10-03; advisory hook, always exits 0):
      presence-check first with the same two-token command logic `pds-run`'s
-     `governor_hook_configured` uses - the entry is present when its
+     `governor_hook_configured` uses — the entry is present when its
      command's first token equals the absolute ledger-capture.py path, or
      its first token is a python interpreter and its second token equals
      that path. If absent, append a new `{"matcher": "*", "hooks": [...]}`
@@ -530,13 +530,13 @@ Reference: @runtime/hooks/governor.py, @runtime/hooks/ledger-capture.py
      as a hook and invokes ledger-append.py via its own subprocess, both
      outside the harness Bash permission gate (noted so a future editor
      does not "fix" it).
-5. The governor hook is inert on any project whose `.paul/paul.toml` has no
-   `[governor]` block - it reads the block created in `create_paul_toml`
+5. The governor hook is inert on any project whose `.pace/pace.toml` has no
+   `[governor]` block — it reads the block created in `create_pace_toml`
    above and exits 0 silently otherwise. Wiring the hook and its config in
    the same init pass closes Phase 1's deferred issue: init no longer ships
    a governor config with no hook watching it, or vice versa. The
    ledger-capture hook's inert condition is different: it exits 0 silently
-   when the child's cwd has no `.paul/paul.json` (not a Pace Notes loop project),
+   when the child's cwd has no `.pace/pace.json` (not a PDS loop project),
    and is otherwise advisory by contract.
 6. Rationale: engine segments are executor sessions, and sonnet is the
    default executor tier; the pin stops child sessions from silently
@@ -571,7 +571,7 @@ Wait for user response.
    - If user presses Enter: use `project_name`
    - Otherwise: use provided key
 
-2. Create `.paul/config.md`:
+2. Create `.pace/config.md`:
    ```markdown
    # Project Config
 
@@ -643,7 +643,7 @@ Store `enterprise_audit_enabled = false`
 
 If `sonarqube_enabled` OR `enterprise_audit_enabled`:
 
-Create `.paul/config.md`:
+Create `.pace/config.md`:
 ```markdown
 # Project Config
 
@@ -692,7 +692,7 @@ Store `integrations_enabled = true`
 **If neither was enabled:**
 
 Store `integrations_enabled = false`
-(Don't create config.md - user can add later via /paul:config)
+(Don't create config.md - user can add later via the CONFIG workflow)
 </step>
 
 <step name="check_specialized_flows">
@@ -703,7 +703,7 @@ Do you have specialized skills or commands for this project?
 (e.g., /revops-expert, /frontend-design, custom workflows)
 
 [1] Yes, configure now
-[2] Skip for now (add later via /paul:flows)
+[2] Skip for now (configurable later via the FLOWS workflow)
 ```
 
 Wait for user response.
@@ -718,7 +718,7 @@ Wait for user response.
 **If "2" or "skip" or "no":**
 
 Store `specialized_flows_enabled = false`
-(User can add later via /paul:flows)
+(User can add later via the FLOWS workflow)
 </step>
 
 <step name="confirm_and_route">
@@ -736,18 +736,18 @@ Type: [project_type]
 Core value: [core_value]
 
 Created:
-  .paul/PROJECT.md    ✓  (requirements populated from walkthrough)
-  .paul/ROADMAP.md    ✓
-  .paul/STATE.md      ✓
-  .paul/paul.json     ✓
-  .paul/paul.toml     ✓  (governor config + commented gate examples)
+  .pace/PROJECT.md    ✓  (requirements populated from walkthrough)
+  .pace/ROADMAP.md    ✓
+  .pace/STATE.md      ✓
+  .pace/pace.json     ✓
+  .pace/pace.toml     ✓  (governor config + commented gate examples)
   .claude/settings.json  ✓  (governor + ledger-capture PostToolUse hooks wired)
-  .paul/config.md     ✓  (if integrations_enabled: list enabled integrations)
-  .paul/SPECIAL-FLOWS.md  ✓  (if specialized_flows_enabled: "[N] skills configured")
-  .paul/phases/       ✓
+  .pace/config.md     ✓  (if integrations_enabled: list enabled integrations)
+  .pace/SPECIAL-FLOWS.md  ✓  (if specialized_flows_enabled: "[N] skills configured")
+  .pace/phases/       ✓
 
 ────────────────────────────────────────
-▶ NEXT: /paul:plan
+▶ NEXT: PLAN
   Define your phases and create your first plan.
 ────────────────────────────────────────
 
@@ -760,7 +760,7 @@ If neither was enabled, show the minimal version without those lines.
 **Config line detail:** When showing config.md, list what's enabled:
 - If sonarqube_enabled: include "SonarQube"
 - If enterprise_audit_enabled: include "Enterprise Plan Audit"
-- Example: `.paul/config.md ✓ (SonarQube, Enterprise Plan Audit enabled)`
+- Example: `.pace/config.md ✓ (SonarQube, Enterprise Plan Audit enabled)`
 
 **Do NOT suggest multiple next steps.** ONE action only.
 </step>
@@ -768,17 +768,17 @@ If neither was enabled, show the minimal version without those lines.
 </process>
 
 <output>
-- `.paul/` directory structure
-- `.paul/PROJECT.md` (populated from walkthrough or PLANNING.md import)
-- `.paul/ROADMAP.md` (skeleton for planning)
-- `.paul/STATE.md` (initialized state)
-- `.paul/paul.json` (satellite manifest for external system discovery)
-- `.paul/paul.toml` (BASE v2 manifest: governor config + commented `[[gate]]` examples)
+- `.pace/` directory structure
+- `.pace/PROJECT.md` (populated from walkthrough or PLANNING.md import)
+- `.pace/ROADMAP.md` (skeleton for planning)
+- `.pace/STATE.md` (initialized state)
+- `.pace/pace.json` (satellite manifest for external system discovery)
+- `.pace/pace.toml` (BASE v2 manifest: governor config + commented `[[gate]]` examples)
 - `.claude/settings.json` (governor and ledger-capture PostToolUse hooks wired to the absolute paths of `runtime/hooks/governor.py` and `runtime/hooks/ledger-capture.py`)
-- `.paul/config.md` (if integrations enabled)
-- `.paul/SPECIAL-FLOWS.md` (if specialized flows enabled)
-- `.paul/phases/` (empty directory)
-- Clear routing to `/paul:plan`
+- `.pace/config.md` (if integrations enabled)
+- `.pace/SPECIAL-FLOWS.md` (if specialized flows enabled)
+- `.pace/phases/` (empty directory)
+- Clear routing to the PLAN workflow
 </output>
 
 <error_handling>
@@ -787,7 +787,7 @@ If neither was enabled, show the minimal version without those lines.
 - Ask user to check permissions
 
 **User declines to answer:**
-- Use single-line placeholder: "- To be defined during /paul:plan"
+- Use single-line placeholder: "- To be defined during PLAN"
 - Note that planning will ask for this information
 
 **Partial creation failure:**

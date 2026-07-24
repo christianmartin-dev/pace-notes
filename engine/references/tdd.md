@@ -3,7 +3,7 @@ TDD is about design quality, not coverage metrics. The red-green-refactor cycle 
 
 **Principle:** If you can describe the behavior as `expect(fn(input)).toBe(output)` before writing `fn`, TDD improves the result.
 
-**Key insight:** TDD work is fundamentally heavier than standard tasks-it requires 2-3 execution cycles (RED → GREEN → REFACTOR), each with file reads, test runs, and potential debugging. TDD features get dedicated plans to ensure full context is available throughout the cycle.
+**Key insight:** TDD work is fundamentally heavier than standard tasks—it requires 2-3 execution cycles (RED → GREEN → REFACTOR), each with file reads, test runs, and potential debugging. TDD features get dedicated plans to ensure full context is available throughout the cycle.
 </overview>
 
 <when_to_use_tdd>
@@ -56,9 +56,10 @@ Output: [Working, tested feature]
 
 ## Context
 
-@.paul/PROJECT.md
-@.paul/ROADMAP.md
-@relevant/source/files.ts
+Read these from the project root at execution time:
+.pace/PROJECT.md
+.pace/ROADMAP.md
+relevant/source/files.ts
 
 ## Acceptance Criteria
 

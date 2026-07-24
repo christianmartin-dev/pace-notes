@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ledger capture - PostToolUse hook, deterministic [[task]] row writer (Ledger v2).
+"""Ledger capture — PostToolUse hook, deterministic [[task]] row writer (Ledger v2).
 
 E-1 (04-02-EVIDENCE.md): the only prior capture path is the pds-run baked
 instruction, so a fully interactive session writes zero ledger rows. This
@@ -8,25 +8,25 @@ transcript instead of relying on model self-report (the reprime_tokens=0
 ambiguity LEDGER-REVIEW.md records).
 
 Reads the hook JSON Claude Code writes to stdin after every tool call (cwd,
-transcript_path). If `<cwd>/.paul/paul.json` is absent, this is not a Pace Notes
+transcript_path). If `<cwd>/.pace/pace.json` is absent, this is not a PDS
 project (or not one running a loop): exit 0 silently, zero I/O beyond that
 existence check.
 
-FAST PATH: on every fire, only `stat` paul.json's mtime and compare
+FAST PATH: on every fire, only `stat` pace.json's mtime and compare
 transcript_path to the stored watermark. If neither moved, return silently
-- the transcript is never opened. Only a genuine boundary opens it:
+— the transcript is never opened. Only a genuine boundary opens it:
 
-  (a) paul.json's loop.plan or loop.position changed vs the stored
+  (a) pace.json's loop.plan or loop.position changed vs the stored
       watermark ("position-change"), or
   (b) transcript_path itself changed vs the watermark ("session-rotate":
-      the PRIOR transcript, still on disk, is what gets parsed - the
+      the PRIOR transcript, still on disk, is what gets parsed — the
       window belongs to the session that just ended, not the new one).
 
 On a boundary, the consumed window is parsed from the stored byte offset to
 the transcript's current end. Usage blocks are per-API-call, not
 cumulative, and a multi-content-block response is written as MULTIPLE
 assistant lines sharing one message.id with an IDENTICAL copy of
-message.usage - summing every line overcounts 2x-3x. Aggregation dedupes by
+message.usage — summing every line overcounts 2x-3x. Aggregation dedupes by
 message.id (one usage sample per id) and sums input_tokens +
 cache_read_input_tokens + cache_creation_input_tokens + output_tokens
 across the window; the iterations array is ignored. Leading lines whose
@@ -37,18 +37,18 @@ window.
 
 Row id: "{loop.plan}-{position, lowercase}-{letter}" (fallback
 "phase-{N}" when loop.plan is null, mirroring pds-run's build_segment_id).
-plan column: the same base, taken from paul.json loop.plan. Trigger is
+plan column: the same base, taken from pace.json loop.plan. Trigger is
 "position-change" or "session-rotate" (plus "manual" from --manual). The
-row is appended by invoking verify/scripts/ledger-append.py - this script
+row is appended by invoking verify/scripts/ledger-append.py — this script
 never writes TOML itself.
 
 State is keyed per session (V1.3 review F1): it lives at
-`<cwd>/.paul/.ledger-capture-state-{session_id}.json` (session_id sanitized;
+`<cwd>/.pace/.ledger-capture-state-{session_id}.json` (session_id sanitized;
 the legacy unsuffixed name is the fallback when the payload carries no
 session_id), never shared with the governor's `.governor-state.json`.
 Carries transcript_path, the consumed byte offset, the last-seen
 message.id, the plan/position the watermark currently belongs to,
-paul.json's mtime at last observation, and a monotonic sequence used to
+pace.json's mtime at last observation, and a monotonic sequence used to
 letter successive rows. Per-session keying is what stops two concurrent
 sessions in one project from mistaking each other's transcripts for
 rotations and replaying history. Accepted residual: a session's final
@@ -63,7 +63,7 @@ beats a double-counted one. State files accumulate one small JSON file per
 session; they are inert and cheap.
 
 The whole read-modify-write is serialized under an exclusive flock on
-`<cwd>/.paul/.ledger-capture.lock` (V1.3 review F1): two hook processes
+`<cwd>/.pace/.ledger-capture.lock` (V1.3 review F1): two hook processes
 firing concurrently for the same session would otherwise both read the same
 watermark and append duplicate rows. On lock contention the fire skips
 silently; the next fire catches up. A payload with no transcript_path
@@ -80,7 +80,7 @@ lost row beats a double-counted one.
 
 INTEGRITY RULE: the new watermark is persisted BEFORE the row is appended.
 If persistence fails, the append is skipped entirely (no row lands) and a
-loud `LEDGER CAPTURE PERSIST FAILED, ROW SKIPPED` note is emitted instead -
+loud `LEDGER CAPTURE PERSIST FAILED, ROW SKIPPED` note is emitted instead —
 this ordering is what guarantees a persist failure never produces a row
 whose watermark didn't actually advance (which would double-count on the
 next fire). A lost row beats a double-counted one in an append-only ledger.
@@ -96,7 +96,7 @@ Modes:
   --manual --cwd C --transcript T [--ledger L]
                           run the same aggregation once over the WHOLE
                           given transcript (no stored offset), derive
-                          id/plan from C's current paul.json, append with
+                          id/plan from C's current pace.json, append with
                           trigger "manual", print the computed
                           input/cache_read/cache_creation/output quartet to
                           stdout. Verification seam and the option-c
@@ -314,7 +314,7 @@ def letter_for(sequence: int) -> str:
 
 
 def phase_number_from(pj: dict):
-    """The current phase NUMBER from a parsed paul.json, or None when it is
+    """The current phase NUMBER from a parsed pace.json, or None when it is
     absent or malformed."""
     phase = pj.get("phase") or {}
     number = phase.get("number") if isinstance(phase, dict) else None
@@ -323,7 +323,7 @@ def phase_number_from(pj: dict):
 
 # --- state -------------------------------------------------------------------
 
-def default_state(transcript_path=None, plan=None, position=None, paul_mtime=None, phase=None) -> dict:
+def default_state(transcript_path=None, plan=None, position=None, pace_mtime=None, phase=None) -> dict:
     return {
         "transcript_path": transcript_path,
         "consumed_offset": 0,
@@ -331,7 +331,7 @@ def default_state(transcript_path=None, plan=None, position=None, paul_mtime=Non
         "plan": plan,
         "position": position,
         "phase": phase,
-        "paul_json_mtime": paul_mtime,
+        "pace_json_mtime": pace_mtime,
         "sequence": 0,
     }
 
@@ -342,7 +342,7 @@ _STATE_SHAPE = {
     "last_message_id": (str, type(None)),
     "plan": (str, type(None)),
     "position": (str, type(None)),
-    "paul_json_mtime": (float, int, type(None)),
+    "pace_json_mtime": (float, int, type(None)),
     "sequence": (int,),
 }
 
@@ -350,7 +350,7 @@ _STATE_SHAPE = {
 # to, so a null-plan span is labeled with the phase it ran under, not the
 # phase current at finalization time. Grandfathered: a state file written
 # before this key existed is not corrupt; a missing phase reads as None and
-# the finalizer falls back to the current paul.json phase.
+# the finalizer falls back to the current pace.json phase.
 _OPTIONAL_STATE_SHAPE = {
     "phase": (int, type(None)),
 }
@@ -420,7 +420,7 @@ def save_state(state_path: Path, state: dict) -> str | None:
 def persist_failure_message(reason: str) -> str:
     return (
         "LEDGER CAPTURE STATE PERSIST FAILED\n"
-        f".paul/{STATE_FILENAME} could not be written ({reason}). Fix the "
+        f".pace/{STATE_FILENAME} could not be written ({reason}). Fix the "
         "path (it may be a directory or unwritable)."
     )
 
@@ -445,7 +445,7 @@ def append_task_row(ledger_path: Path, row: dict) -> tuple[bool, str]:
     This script never writes TOML itself."""
     # V1.3 review F5: a None value (e.g. a window whose usage lines carried
     # no timestamps) would previously raise TypeError inside subprocess and
-    # die in run_hook's blanket handler AFTER the watermark advanced - a
+    # die in run_hook's blanket handler AFTER the watermark advanced — a
     # silent, permanent row loss. Refuse loudly instead.
     none_keys = [key for key, value in row.items() if value is None]
     if none_keys:
@@ -489,7 +489,7 @@ def append_task_row(ledger_path: Path, row: dict) -> tuple[bool, str]:
 # --- hook engine ---------------------------------------------------------------
 
 def _finalize_and_advance(
-    paul_json_path: Path,
+    pace_json_path: Path,
     mtime: float,
     state: dict,
     state_path: Path,
@@ -509,12 +509,12 @@ def _finalize_and_advance(
     if window_transcript is not None:
         window = aggregate_window(window_transcript, state["consumed_offset"], state["last_message_id"])
 
-    # V1.3 review F0: read paul.json once, up front, so the phase-N id
+    # V1.3 review F0: read pace.json once, up front, so the phase-N id
     # fallback for null-plan rows carries a REAL phase number (mirroring
     # --manual's derivation) instead of a hardcoded empty dict that
     # mislabeled every null-plan row as phase-0.
     try:
-        pj = json.loads(paul_json_path.read_text(encoding="utf-8"))
+        pj = json.loads(pace_json_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         pj = {}
     next_phase = phase_number_from(pj) if pj else state.get("phase")
@@ -523,7 +523,7 @@ def _finalize_and_advance(
     # recorded phase, not the phase current at finalization time (a phase-10
     # span finalized after the transition to phase 11 stays phase-10).
     # Grandfathered pre-phase-key states carry None and fall back to the
-    # current paul.json phase.
+    # current pace.json phase.
     span_phase = (
         {"number": state.get("phase")}
         if state.get("phase") is not None
@@ -548,7 +548,7 @@ def _finalize_and_advance(
         }
 
     if trigger == "session-rotate":
-        # Rotation always starts the new transcript fresh; the paul.json
+        # Rotation always starts the new transcript fresh; the pace.json
         # read above already reflects any position-change that coincided
         # with the rotation.
         if pj:
@@ -562,7 +562,7 @@ def _finalize_and_advance(
             transcript_path=new_transcript_path,
             plan=next_plan,
             position=next_position,
-            paul_mtime=mtime,
+            pace_mtime=mtime,
             phase=next_phase,
         )
         new_state["sequence"] = state["sequence"] + (1 if row is not None else 0)
@@ -582,7 +582,7 @@ def _finalize_and_advance(
             "plan": new_plan,
             "position": new_position,
             "phase": next_phase,
-            "paul_json_mtime": mtime,
+            "pace_json_mtime": mtime,
             "sequence": state["sequence"] + (1 if row is not None else 0),
         }
 
@@ -622,30 +622,30 @@ def _finalize_and_advance(
 def evaluate_hook(cwd: Path, hook_input: dict) -> tuple[str, int]:
     """Run the capture state machine once. Returns (stdout_text, exit_code).
 
-    Guards ahead of the state machine: not a Pace Notes loop project, silent; a
+    Guards ahead of the state machine: not a PDS loop project, silent; a
     payload without a string transcript_path, silent (it carries no
     watermark identity, and treating it as a rotation corrupts the offset;
     V1.3 review F6). The state machine itself runs under an exclusive flock
-    on .paul/.ledger-capture.lock (V1.3 review F1): two concurrent fires
+    on .pace/.ledger-capture.lock (V1.3 review F1): two concurrent fires
     would otherwise both read the same watermark and append duplicate rows.
     On contention this fire skips silently; the next fire catches up."""
     transcript_path_raw = hook_input.get("transcript_path")
 
-    paul_json_path = cwd / ".paul" / "paul.json"
-    if not paul_json_path.exists():
+    pace_json_path = cwd / ".pace" / "pace.json"
+    if not pace_json_path.exists():
         return "", 0
 
     if not isinstance(transcript_path_raw, str) or not transcript_path_raw:
         return "", 0
 
     try:
-        mtime = paul_json_path.stat().st_mtime
+        mtime = pace_json_path.stat().st_mtime
     except OSError:
         return "", 0
 
-    state_path = cwd / ".paul" / state_filename_for(hook_input.get("session_id"))
-    ledger_path = cwd / ".paul" / "ledger.toml"
-    lock_path = cwd / ".paul" / LOCK_FILENAME
+    state_path = cwd / ".pace" / state_filename_for(hook_input.get("session_id"))
+    ledger_path = cwd / ".pace" / "ledger.toml"
+    lock_path = cwd / ".pace" / LOCK_FILENAME
 
     # V1.3 review i3 (post-cap fix): only genuine nonblocking contention
     # (BlockingIOError) skips silently; a persistent lock-setup failure (the
@@ -656,7 +656,7 @@ def evaluate_hook(cwd: Path, hook_input: dict) -> tuple[str, int]:
     except OSError as exc:
         return emit_directive(
             "LEDGER CAPTURE LOCK FAILED\n"
-            f".paul/{LOCK_FILENAME} could not be opened "
+            f".pace/{LOCK_FILENAME} could not be opened "
             f"({exc.__class__.__name__}: {exc}). Capture is skipped on every "
             "fire until this is fixed (the path may be a directory or "
             "unwritable)."
@@ -671,19 +671,19 @@ def evaluate_hook(cwd: Path, hook_input: dict) -> tuple[str, int]:
         except OSError as exc:
             return emit_directive(
                 "LEDGER CAPTURE LOCK FAILED\n"
-                f"flock on .paul/{LOCK_FILENAME} failed "
+                f"flock on .pace/{LOCK_FILENAME} failed "
                 f"({exc.__class__.__name__}: {exc}). Capture is skipped on "
                 "every fire until this is fixed."
             ), 0
         return _evaluate_locked(
-            paul_json_path, mtime, transcript_path_raw, state_path, ledger_path
+            pace_json_path, mtime, transcript_path_raw, state_path, ledger_path
         )
     finally:
         os.close(lock_fd)
 
 
 def _evaluate_locked(
-    paul_json_path: Path,
+    pace_json_path: Path,
     mtime: float,
     transcript_path_raw: str,
     state_path: Path,
@@ -693,7 +693,7 @@ def _evaluate_locked(
 
     if corrupt_reason is not None:
         try:
-            pj = json.loads(paul_json_path.read_text(encoding="utf-8"))
+            pj = json.loads(pace_json_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             pj = {}
         if not isinstance(pj, dict):
@@ -709,14 +709,14 @@ def _evaluate_locked(
         except OSError:
             fresh_offset = 0
         fresh = default_state(
-            transcript_path=transcript_path_raw, plan=plan, position=position, paul_mtime=mtime,
+            transcript_path=transcript_path_raw, plan=plan, position=position, pace_mtime=mtime,
             phase=phase_number_from(pj),
         )
         fresh["consumed_offset"] = fresh_offset
         save_err = save_state(state_path, fresh)
         message = (
             "LEDGER CAPTURE STATE RESET\n"
-            f".paul/{state_path.name} was corrupt ({corrupt_reason}). Reset to a "
+            f".pace/{state_path.name} was corrupt ({corrupt_reason}). Reset to a "
             "fresh watermark at the transcript's current end. Everything before "
             "this point will never be represented in any [[task]] row: a lost "
             "row beats a double-counted one."
@@ -730,7 +730,7 @@ def _evaluate_locked(
         # first boundary attributes everything observed since this baseline
         # to the plan/position recorded now.
         try:
-            pj = json.loads(paul_json_path.read_text(encoding="utf-8"))
+            pj = json.loads(pace_json_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return "", 0
         if not isinstance(pj, dict):
@@ -740,7 +740,7 @@ def _evaluate_locked(
             transcript_path=transcript_path_raw,
             plan=loop.get("plan"),
             position=loop.get("position"),
-            paul_mtime=mtime,
+            pace_mtime=mtime,
             phase=phase_number_from(pj),
         )
         save_err = save_state(state_path, fresh)
@@ -748,32 +748,32 @@ def _evaluate_locked(
             return emit_directive(persist_failure_message(save_err)), 0
         return "", 0
 
-    # Fast path: neither paul.json nor transcript_path moved. Never opens
+    # Fast path: neither pace.json nor transcript_path moved. Never opens
     # the transcript.
-    if mtime == state["paul_json_mtime"] and transcript_path_raw == state["transcript_path"]:
+    if mtime == state["pace_json_mtime"] and transcript_path_raw == state["transcript_path"]:
         return "", 0
 
     if transcript_path_raw != state["transcript_path"]:
         window_transcript = Path(state["transcript_path"]) if state["transcript_path"] else None
         return _finalize_and_advance(
-            paul_json_path, mtime, state, state_path, ledger_path,
+            pace_json_path, mtime, state, state_path, ledger_path,
             trigger="session-rotate",
             window_transcript=window_transcript,
             new_transcript_path=transcript_path_raw,
         )
 
     # Same transcript, mtime moved: only a real boundary if loop.plan or
-    # loop.position actually changed (a paul.json touch that leaves both
+    # loop.position actually changed (a pace.json touch that leaves both
     # fields alone is not a boundary).
     try:
-        pj = json.loads(paul_json_path.read_text(encoding="utf-8"))
+        pj = json.loads(pace_json_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return "", 0
     loop = pj.get("loop") or {}
     new_plan, new_position = loop.get("plan"), loop.get("position")
 
     if new_plan == state["plan"] and new_position == state["position"]:
-        state["paul_json_mtime"] = mtime
+        state["pace_json_mtime"] = mtime
         save_err = save_state(state_path, state)
         if save_err is not None:
             return emit_directive(persist_failure_message(save_err)), 0
@@ -781,7 +781,7 @@ def _evaluate_locked(
 
     window_transcript = Path(state["transcript_path"]) if state["transcript_path"] else None
     return _finalize_and_advance(
-        paul_json_path, mtime, state, state_path, ledger_path,
+        pace_json_path, mtime, state, state_path, ledger_path,
         trigger="position-change",
         window_transcript=window_transcript,
         new_transcript_path=transcript_path_raw,
@@ -820,7 +820,7 @@ def run_hook() -> int:
 
 def run_manual(cwd: Path, transcript_path: Path, ledger_path: Path):
     """Run the same aggregation once over the WHOLE given transcript (offset
-    0, no stored skip id), derive id/plan from cwd's current paul.json, and
+    0, no stored skip id), derive id/plan from cwd's current pace.json, and
     append with trigger manual. Returns the computed row dict (with
     _append_ok/_append_output added), or None if the transcript carried no
     assistant usage."""
@@ -828,9 +828,9 @@ def run_manual(cwd: Path, transcript_path: Path, ledger_path: Path):
     if window is None or window["message_count"] == 0:
         return None
 
-    paul_json_path = cwd / ".paul" / "paul.json"
+    pace_json_path = cwd / ".pace" / "pace.json"
     try:
-        pj = json.loads(paul_json_path.read_text(encoding="utf-8"))
+        pj = json.loads(pace_json_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         pj = {}
     loop = pj.get("loop") or {}
@@ -877,10 +877,10 @@ def _parse_directive(text: str) -> str | None:
     return hook_specific.get("additionalContext")
 
 
-def _scratch_with_paul(fixtures_dir: Path, paul_fixture_name: str) -> Path:
+def _scratch_with_pace(fixtures_dir: Path, pace_fixture_name: str) -> Path:
     scratch = Path(tempfile.mkdtemp(prefix="ledger-capture-selftest-"))
-    (scratch / ".paul").mkdir(parents=True)
-    shutil.copy(fixtures_dir / paul_fixture_name, scratch / ".paul" / "paul.json")
+    (scratch / ".pace").mkdir(parents=True)
+    shutil.copy(fixtures_dir / pace_fixture_name, scratch / ".pace" / "pace.json")
     return scratch
 
 
@@ -905,7 +905,7 @@ def self_test(fixtures_dir: Path) -> int:
 
     multiblock = fixtures_dir / "multiblock-session.jsonl"
 
-    # Case 1: dedupe_multiblock_once - a fixture response is written as
+    # Case 1: dedupe_multiblock_once — a fixture response is written as
     # THREE assistant lines sharing message.id "msg-A" with an identical
     # usage copy, followed by a single-line response "msg-B". Aggregation
     # must count msg-A once; the watched-fail probe shows a naive per-line
@@ -922,16 +922,16 @@ def self_test(fixtures_dir: Path) -> int:
         f"window={window} naive_total={naive_total} dedupe_total={dedupe_total}",
     )
 
-    # Case 2: position_change_cuts_row - baseline fire establishes the
+    # Case 2: position_change_cuts_row — baseline fire establishes the
     # watermark, then loop.position moves (same plan) with the transcript
     # unchanged: the boundary must close exactly one [[task]] row with
     # trigger position-change, the pinned id convention, and the window's
     # first/last timestamps.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     text0, code0 = evaluate_hook(scratch, _hook_input(scratch, multiblock))
-    init_ok = text0 == "" and code0 == 0 and (scratch / ".paul" / state_filename_for("self-test")).exists()
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
+    init_ok = text0 == "" and code0 == 0 and (scratch / ".pace" / state_filename_for("self-test")).exists()
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
     text1, code1 = evaluate_hook(scratch, _hook_input(scratch, multiblock))
     directive1 = _parse_directive(text1)
     tasks1 = _read_tasks(ledger_path)
@@ -948,12 +948,12 @@ def self_test(fixtures_dir: Path) -> int:
     record("position_change_cuts_row", init_ok and row_ok, f"tasks={tasks1}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 3: session_rotate_finalizes_prior_span - the PRIOR transcript
+    # Case 3: session_rotate_finalizes_prior_span — the PRIOR transcript
     # carries small numbers, the rotated-to transcript deliberately carries
     # 999s; the finalized row must reflect the prior transcript, proving
     # rotation reads the old file, not the new one.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     prior = fixtures_dir / "prior-session.jsonl"
     rotated = fixtures_dir / "rotated-session.jsonl"
     text0, code0 = evaluate_hook(scratch, _hook_input(scratch, prior))
@@ -974,10 +974,10 @@ def self_test(fixtures_dir: Path) -> int:
     record("session_rotate_finalizes_prior_span", init_ok and rotate_ok, f"tasks={tasks1}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 4: fastpath_no_transcript_read - an open-counting shim replaces
+    # Case 4: fastpath_no_transcript_read — an open-counting shim replaces
     # open_transcript_for_read; a second fire with nothing moved must not
     # call it at all.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
     evaluate_hook(scratch, _hook_input(scratch, multiblock))
     calls = []
     original_opener = open_transcript_for_read
@@ -995,20 +995,20 @@ def self_test(fixtures_dir: Path) -> int:
     record("fastpath_no_transcript_read", fastpath_ok, f"text={text1!r} opens={len(calls)}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 5: non_engine_cwd_silent - cwd has no .paul/paul.json at all.
-    scratch = Path(tempfile.mkdtemp(prefix="ledger-capture-selftest-nopaul-"))
+    # Case 5: non_engine_cwd_silent — cwd has no .pace/pace.json at all.
+    scratch = Path(tempfile.mkdtemp(prefix="ledger-capture-selftest-nopace-"))
     text, code = evaluate_hook(scratch, _hook_input(scratch, multiblock))
-    ok = text == "" and code == 0 and not (scratch / ".paul").exists()
+    ok = text == "" and code == 0 and not (scratch / ".pace").exists()
     record("non_engine_cwd_silent", ok, f"text={text!r}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 6: corrupt_state_resets_loud - an unparseable state file resets
+    # Case 6: corrupt_state_resets_loud — an unparseable state file resets
     # to a fresh watermark LOUDLY and writes no row for the fire that found
     # it corrupt. The fresh watermark's offset must sit at the transcript's
     # CURRENT end (V1.3 review F2), never 0.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    state_path = scratch / ".paul" / state_filename_for("self-test")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    state_path = scratch / ".pace" / state_filename_for("self-test")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     shutil.copy(fixtures_dir / "corrupt-state.json", state_path)
     text, code = evaluate_hook(scratch, _hook_input(scratch, multiblock))
     directive = _parse_directive(text)
@@ -1026,20 +1026,20 @@ def self_test(fixtures_dir: Path) -> int:
     record("corrupt_state_resets_loud", reset_ok and valid_after and no_row, f"text={text!r}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 7: persist_failure_skips_append_loud - the .paul directory made
+    # Case 7: persist_failure_skips_append_loud — the .pace directory made
     # read-only after a healthy baseline (save_state is atomic via temp
     # file + os.replace, so an unwritable DIRECTORY is what makes persist
     # fail; a read-only file alone would not). A boundary that would
     # otherwise compute a row must skip the append entirely (no row lands)
     # and say why loudly. The "ROW SKIPPED" directive proves the skip branch
     # ran, not the append-failed branch.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     evaluate_hook(scratch, _hook_input(scratch, multiblock))
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
-    os.chmod(scratch / ".paul", 0o555)
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
+    os.chmod(scratch / ".pace", 0o555)
     text, code = evaluate_hook(scratch, _hook_input(scratch, multiblock))
-    os.chmod(scratch / ".paul", 0o755)
+    os.chmod(scratch / ".pace", 0o755)
     directive = _parse_directive(text)
     persist_fail_ok = (
         directive is not None
@@ -1051,26 +1051,26 @@ def self_test(fixtures_dir: Path) -> int:
     record("persist_failure_skips_append_loud", persist_fail_ok, f"text={text!r}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 8: empty_transcript_no_row - the transcript carries zero
+    # Case 8: empty_transcript_no_row — the transcript carries zero
     # assistant usage lines; a boundary fires but no row is written.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     empty = fixtures_dir / "empty-session.jsonl"
     evaluate_hook(scratch, _hook_input(scratch, empty))
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
     text, code = evaluate_hook(scratch, _hook_input(scratch, empty))
     directive = _parse_directive(text)
     empty_ok = code == 0 and not ledger_path.exists() and directive is not None and "EMPTY WINDOW" in directive
     record("empty_transcript_no_row", empty_ok, f"text={text!r}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 9: offset_resume_skips_seen_message_id - a response ("msg-split")
+    # Case 9: offset_resume_skips_seen_message_id — a response ("msg-split")
     # is only partly on disk when the first boundary fires; the rest of it
     # (a duplicate leading line, same message.id) lands before the SECOND
     # boundary fires. The second window must skip that leading duplicate
     # and count only the genuinely new response ("msg-other") once.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     transcript = scratch / "growing.jsonl"
     line_a1 = {
         "type": "assistant", "timestamp": "2026-07-11T02:00:00Z",
@@ -1081,7 +1081,7 @@ def self_test(fixtures_dir: Path) -> int:
     }
     transcript.write_text(json.dumps(line_a1) + "\n", encoding="utf-8")
     evaluate_hook(scratch, _hook_input(scratch, transcript))  # baseline, offset 0
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
     text1, code1 = evaluate_hook(scratch, _hook_input(scratch, transcript))  # boundary 1
     tasks1 = _read_tasks(ledger_path)
     row1_ok = (
@@ -1100,7 +1100,7 @@ def self_test(fixtures_dir: Path) -> int:
     with transcript.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(line_a2) + "\n")
         fh.write(json.dumps(line_b) + "\n")
-    shutil.copy(fixtures_dir / "paul-plan-c.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-c.json", scratch / ".pace" / "pace.json")
     text2, code2 = evaluate_hook(scratch, _hook_input(scratch, transcript))  # boundary 2
     tasks2 = _read_tasks(ledger_path)
     row2_ok = (
@@ -1117,11 +1117,11 @@ def self_test(fixtures_dir: Path) -> int:
     )
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 10: manual_mode_matches_hook_math - --manual's aggregation over
+    # Case 10: manual_mode_matches_hook_math — --manual's aggregation over
     # the whole fixture must match the hook engine's own aggregate_window
     # call over the same file.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    manual_ledger = scratch / ".paul" / "manual-ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    manual_ledger = scratch / ".pace" / "manual-ledger.toml"
     row = run_manual(scratch, multiblock, manual_ledger)
     hook_window = aggregate_window(multiblock, 0, None)
     manual_ok = (
@@ -1138,13 +1138,13 @@ def self_test(fixtures_dir: Path) -> int:
     record("manual_mode_matches_hook_math", manual_ok, f"row={row} hook_window={hook_window}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 11: empty_window_preserves_dedupe_marker - a response split
+    # Case 11: empty_window_preserves_dedupe_marker — a response split
     # mid-stream by one boundary, an EMPTY-window boundary in between, then
     # the response's remaining duplicate lines. The empty window must not
     # clobber the last-seen-id watermark while the offset stays put:
     # msg-split is counted exactly once across all rows.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     transcript = scratch / "growing.jsonl"
     line_s1 = {
         "type": "assistant", "timestamp": "2026-07-11T03:00:00.000Z",
@@ -1155,9 +1155,9 @@ def self_test(fixtures_dir: Path) -> int:
     }
     transcript.write_text(json.dumps(line_s1) + "\n", encoding="utf-8")
     evaluate_hook(scratch, _hook_input(scratch, transcript))  # baseline, offset 0
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
     text1, code1 = evaluate_hook(scratch, _hook_input(scratch, transcript))  # boundary 1: counts line 1 of msg-split
-    shutil.copy(fixtures_dir / "paul-plan-c.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-c.json", scratch / ".pace" / "pace.json")
     text2, code2 = evaluate_hook(scratch, _hook_input(scratch, transcript))  # boundary 2: EMPTY window
     empty_directive = _parse_directive(text2)
     line_s2 = dict(line_s1, timestamp="2026-07-11T03:00:01.000Z")  # duplicate leftover of msg-split
@@ -1171,7 +1171,7 @@ def self_test(fixtures_dir: Path) -> int:
     with transcript.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(line_s2) + "\n")
         fh.write(json.dumps(line_n) + "\n")
-    shutil.copy(fixtures_dir / "paul-plan-a.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-a.json", scratch / ".pace" / "pace.json")
     text3, code3 = evaluate_hook(scratch, _hook_input(scratch, transcript))  # boundary 3
     tasks = _read_tasks(ledger_path)
     total_input = sum(t.get("input_tokens", 0) for t in tasks)
@@ -1191,7 +1191,7 @@ def self_test(fixtures_dir: Path) -> int:
     )
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 12: null_stdin_hook_exits_zero - stdin that is valid JSON but not
+    # Case 12: null_stdin_hook_exits_zero — stdin that is valid JSON but not
     # an object (null) must not crash hook mode: exit 0, no output, no I/O.
     # Runs as a subprocess from a non-engine temp cwd so the Path.cwd()
     # fallback can never touch a real project.
@@ -1200,7 +1200,7 @@ def self_test(fixtures_dir: Path) -> int:
         [sys.executable, str(Path(__file__).resolve())],
         input="null", capture_output=True, text=True, cwd=str(scratch), timeout=30,
     )
-    null_ok = proc.returncode == 0 and proc.stdout.strip() == "" and not (scratch / ".paul").exists()
+    null_ok = proc.returncode == 0 and proc.stdout.strip() == "" and not (scratch / ".pace").exists()
     record(
         "null_stdin_hook_exits_zero",
         null_ok,
@@ -1230,16 +1230,16 @@ def self_test(fixtures_dir: Path) -> int:
         payload["session_id"] = session_id
         return payload
 
-    # Case 13: corrupt_reset_no_replay - after a corrupt-state reset, the
+    # Case 13: corrupt_reset_no_replay — after a corrupt-state reset, the
     # next boundary must NOT re-aggregate the transcript content that
     # existed before the reset. Pre-fix (offset reset to 0), the whole
     # already-ledgered transcript was re-summed into a duplicate row.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
-    state_path = scratch / ".paul" / state_filename_for("self-test")
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
+    state_path = scratch / ".pace" / state_filename_for("self-test")
     shutil.copy(fixtures_dir / "corrupt-state.json", state_path)
     evaluate_hook(scratch, _hook_input(scratch, multiblock))  # reset, offset at EOF
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
     text, code = evaluate_hook(scratch, _hook_input(scratch, multiblock))  # boundary
     directive = _parse_directive(text)
     no_replay_ok = (
@@ -1251,14 +1251,14 @@ def self_test(fixtures_dir: Path) -> int:
     record("corrupt_reset_no_replay", no_replay_ok, f"text={text!r}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 14: interleaved_sessions_no_replay - two sessions alternate
+    # Case 14: interleaved_sessions_no_replay — two sessions alternate
     # fires in one project. Per-session state must keep their watermarks
     # independent: one position boundary closes exactly one row per
     # session, no session-rotate storm, no transcript replay. Pre-fix
     # (singleton state), each alternation looked like a rotation and
     # re-read the other session's history from offset 0.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     ta = scratch / "session-a.jsonl"
     tb = scratch / "session-b.jsonl"
     ta.write_text(_usage_line("msg-ta", "2026-07-11T05:00:00Z", (11, 22, 33, 44)), encoding="utf-8")
@@ -1266,11 +1266,11 @@ def self_test(fixtures_dir: Path) -> int:
     evaluate_hook(scratch, _session_input(scratch, ta, "sess-a"))  # baseline A
     evaluate_hook(scratch, _session_input(scratch, tb, "sess-b"))  # baseline B
     both_states = (
-        (scratch / ".paul" / state_filename_for("sess-a")).exists()
-        and (scratch / ".paul" / state_filename_for("sess-b")).exists()
+        (scratch / ".pace" / state_filename_for("sess-a")).exists()
+        and (scratch / ".pace" / state_filename_for("sess-b")).exists()
     )
     no_rows_yet = not ledger_path.exists()
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
     evaluate_hook(scratch, _session_input(scratch, ta, "sess-a"))  # boundary A
     evaluate_hook(scratch, _session_input(scratch, tb, "sess-b"))  # boundary B
     text_idle, code_idle = evaluate_hook(scratch, _session_input(scratch, ta, "sess-a"))  # fast path
@@ -1291,19 +1291,19 @@ def self_test(fixtures_dir: Path) -> int:
     )
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 15: none_transcript_silent - a payload with no transcript_path
+    # Case 15: none_transcript_silent — a payload with no transcript_path
     # carries no watermark identity: silent exit, no state file created.
     # Pre-fix, None was treated as a rotation and later replayed from 0.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
     payload15 = _hook_input(scratch, multiblock)
     del payload15["transcript_path"]
     text, code = evaluate_hook(scratch, payload15)
-    state_files = list((scratch / ".paul").glob(".ledger-capture-state*"))
+    state_files = list((scratch / ".pace").glob(".ledger-capture-state*"))
     none_transcript_ok = text == "" and code == 0 and state_files == []
     record("none_transcript_silent", none_transcript_ok, f"text={text!r} states={state_files}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 16: noid_and_nondict_lines - usage lines without message.id each
+    # Case 16: noid_and_nondict_lines — usage lines without message.id each
     # count individually (pre-fix they all deduped under None and only the
     # first survived); non-object JSON lines are skipped without crashing.
     scratch = Path(tempfile.mkdtemp(prefix="ledger-capture-selftest-noid-"))
@@ -1325,17 +1325,17 @@ def self_test(fixtures_dir: Path) -> int:
     record("noid_and_nondict_lines", noid_ok, f"window={window16}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 17: none_timestamps_append_refused_loud - a window whose usage
+    # Case 17: none_timestamps_append_refused_loud — a window whose usage
     # lines carry no timestamps yields a row with None started_at/ended_at;
     # the append must refuse LOUDLY (naming the None keys) instead of dying
     # in the blanket handler after the watermark advanced. Pre-fix this was
     # a silent TypeError and a permanently lost row with no report.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     t17 = scratch / "nots.jsonl"
     t17.write_text(_usage_line("msg-nots", None, (3, 0, 0, 9)), encoding="utf-8")
     evaluate_hook(scratch, _hook_input(scratch, t17))  # baseline
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
     text, code = evaluate_hook(scratch, _hook_input(scratch, t17))  # boundary
     directive = _parse_directive(text)
     refuse_ok = (
@@ -1348,7 +1348,7 @@ def self_test(fixtures_dir: Path) -> int:
     record("none_timestamps_append_refused_loud", refuse_ok, f"text={text!r}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 18: nonstr_cwd_exits_zero - a truthy non-path cwd in the payload
+    # Case 18: nonstr_cwd_exits_zero — a truthy non-path cwd in the payload
     # must degrade to the documented silent exit 0. Pre-fix, Path(42) raised
     # OUTSIDE the safety net and the hook crashed nonzero.
     scratch = Path(tempfile.mkdtemp(prefix="ledger-capture-selftest-badcwd-"))
@@ -1365,21 +1365,21 @@ def self_test(fixtures_dir: Path) -> int:
     )
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 19: lock_contention_skips_silent - while another process holds
+    # Case 19: lock_contention_skips_silent — while another process holds
     # the capture lock, a fire skips silently (no state mutation); after
     # release, the same fire baselines normally.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    lock_path = scratch / ".paul" / LOCK_FILENAME
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    lock_path = scratch / ".pace" / LOCK_FILENAME
     holder_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
     fcntl.flock(holder_fd, fcntl.LOCK_EX)
     try:
         text_held, code_held = evaluate_hook(scratch, _hook_input(scratch, multiblock))
-        state_during = (scratch / ".paul" / state_filename_for("self-test")).exists()
+        state_during = (scratch / ".pace" / state_filename_for("self-test")).exists()
     finally:
         fcntl.flock(holder_fd, fcntl.LOCK_UN)
         os.close(holder_fd)
     text_free, code_free = evaluate_hook(scratch, _hook_input(scratch, multiblock))
-    state_after = (scratch / ".paul" / state_filename_for("self-test")).exists()
+    state_after = (scratch / ".pace" / state_filename_for("self-test")).exists()
     lock_ok = (
         text_held == "" and code_held == 0 and not state_during
         and text_free == "" and code_free == 0 and state_after
@@ -1387,20 +1387,20 @@ def self_test(fixtures_dir: Path) -> int:
     record("lock_contention_skips_silent", lock_ok, f"during={state_during} after={state_after}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 20: phase_span_attribution - a null-plan span that ran under
+    # Case 20: phase_span_attribution — a null-plan span that ran under
     # phase 10 must be labeled phase-10 even when the boundary that closes
-    # it also advanced paul.json to phase 11. Pre-fix (V1.3 review i2), the
+    # it also advanced pace.json to phase 11. Pre-fix (V1.3 review i2), the
     # finalizer labeled the prior span with the CURRENT phase.
     scratch = Path(tempfile.mkdtemp(prefix="ledger-capture-selftest-phase-"))
-    (scratch / ".paul").mkdir(parents=True)
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    (scratch / ".pace").mkdir(parents=True)
+    ledger_path = scratch / ".pace" / "ledger.toml"
     t20 = scratch / "phase.jsonl"
     t20.write_text(_usage_line("msg-p", "2026-07-11T07:00:00Z", (6, 0, 0, 0)), encoding="utf-8")
     pj10 = {"loop": {"plan": None, "position": "IDLE"}, "phase": {"number": 10, "name": "Ten", "status": "in_progress"}}
     pj11 = {"loop": {"plan": None, "position": "PLAN"}, "phase": {"number": 11, "name": "Eleven", "status": "planning"}}
-    (scratch / ".paul" / "paul.json").write_text(json.dumps(pj10), encoding="utf-8")
+    (scratch / ".pace" / "pace.json").write_text(json.dumps(pj10), encoding="utf-8")
     evaluate_hook(scratch, _hook_input(scratch, t20))  # baseline under phase 10
-    (scratch / ".paul" / "paul.json").write_text(json.dumps(pj11), encoding="utf-8")
+    (scratch / ".pace" / "pace.json").write_text(json.dumps(pj11), encoding="utf-8")
     text, code = evaluate_hook(scratch, _hook_input(scratch, t20))  # boundary after phase move
     tasks20 = _read_tasks(ledger_path)
     phase_ok = (
@@ -1412,14 +1412,14 @@ def self_test(fixtures_dir: Path) -> int:
     record("phase_span_attribution", phase_ok, f"tasks={tasks20}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 21: nonstring_timestamps_refused_loud - a numeric timestamp is
+    # Case 21: nonstring_timestamps_refused_loud — a numeric timestamp is
     # treated as absent by aggregation (so the row carries None and refuses
     # loudly), and the append-layer type guard refuses a wrongly typed row
     # on a direct call instead of raising inside subprocess. Pre-fix, a
     # numeric timestamp reached subprocess.run as an int and died as a
     # swallowed TypeError after the watermark advanced.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    ledger_path = scratch / ".paul" / "ledger.toml"
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    ledger_path = scratch / ".pace" / "ledger.toml"
     t21 = scratch / "numts.jsonl"
     entry21 = {
         "type": "assistant", "timestamp": 1752278400,
@@ -1430,7 +1430,7 @@ def self_test(fixtures_dir: Path) -> int:
     }
     t21.write_text(json.dumps(entry21) + "\n", encoding="utf-8")
     evaluate_hook(scratch, _hook_input(scratch, t21))  # baseline
-    shutil.copy(fixtures_dir / "paul-plan-b.json", scratch / ".paul" / "paul.json")
+    shutil.copy(fixtures_dir / "pace-plan-b.json", scratch / ".pace" / "pace.json")
     text, code = evaluate_hook(scratch, _hook_input(scratch, t21))  # boundary
     directive = _parse_directive(text)
     loud_ok = (
@@ -1444,7 +1444,7 @@ def self_test(fixtures_dir: Path) -> int:
         "input_tokens": 1, "cache_read_tokens": 1, "cache_creation_tokens": 1,
         "output_tokens": 1, "trigger": "manual",
     }
-    guard_ok_flag, guard_msg = append_task_row(scratch / ".paul" / "unused.toml", typed_row)
+    guard_ok_flag, guard_msg = append_task_row(scratch / ".pace" / "unused.toml", typed_row)
     guard_ok = guard_ok_flag is False and "wrongly typed" in guard_msg and "started_at" in guard_msg
     record(
         "nonstring_timestamps_refused_loud",
@@ -1453,15 +1453,15 @@ def self_test(fixtures_dir: Path) -> int:
     )
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 22 (V1.3 review i3, post-cap): negative_offset_is_corrupt - a
+    # Case 22 (V1.3 review i3, post-cap): negative_offset_is_corrupt — a
     # shape-valid state with consumed_offset=-1 must reset LOUDLY like any
     # other corruption. Pre-fix it passed validation and every later
     # boundary died silently at fh.seek(), disabling capture forever.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    state_path = scratch / ".paul" / state_filename_for("self-test")
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    state_path = scratch / ".pace" / state_filename_for("self-test")
     bad_state = default_state(
         transcript_path=str(multiblock), plan="10-02", position="PLAN",
-        paul_mtime=0.0, phase=10,
+        pace_mtime=0.0, phase=10,
     )
     bad_state["consumed_offset"] = -1
     state_path.write_text(json.dumps(bad_state), encoding="utf-8")
@@ -1481,13 +1481,13 @@ def self_test(fixtures_dir: Path) -> int:
     record("negative_offset_is_corrupt", negative_ok and healed_ok, f"text={text!r}")
     shutil.rmtree(scratch, ignore_errors=True)
 
-    # Case 23 (V1.3 review i3, post-cap): lock_setup_failure_loud - the lock
+    # Case 23 (V1.3 review i3, post-cap): lock_setup_failure_loud — the lock
     # path occupied by a DIRECTORY must emit a loud LOCK FAILED directive,
     # not the silent skip reserved for live contention (case 19 covers the
     # silent branch). Pre-fix every persistent lock failure skipped forever
     # with no diagnostic.
-    scratch = _scratch_with_paul(fixtures_dir, "paul-plan-a.json")
-    (scratch / ".paul" / LOCK_FILENAME).mkdir()
+    scratch = _scratch_with_pace(fixtures_dir, "pace-plan-a.json")
+    (scratch / ".pace" / LOCK_FILENAME).mkdir()
     text, code = evaluate_hook(scratch, _hook_input(scratch, multiblock))
     directive = _parse_directive(text)
     lock_loud_ok = (
@@ -1511,9 +1511,9 @@ def main(argv=None) -> int:
         "plus --manual and --self-test modes."
     )
     parser.add_argument("--manual", action="store_true", help="Run the capture computation once against --cwd/--transcript and append with trigger manual.")
-    parser.add_argument("--cwd", help="Target project root for --manual mode (reads .paul/paul.json here).")
+    parser.add_argument("--cwd", help="Target project root for --manual mode (reads .pace/pace.json here).")
     parser.add_argument("--transcript", help="Transcript JSONL path for --manual mode.")
-    parser.add_argument("--ledger", help="Ledger path for --manual mode (default <cwd>/.paul/ledger.toml).")
+    parser.add_argument("--ledger", help="Ledger path for --manual mode (default <cwd>/.pace/ledger.toml).")
     parser.add_argument("--self-test", action="store_true", help="Run the fixture-driven suite and print PASS/FAIL per case.")
     parser.add_argument("--fixtures-dir", default=str(FIXTURES_DIR), help="Fixtures directory for --self-test.")
     args = parser.parse_args(argv)
@@ -1527,7 +1527,7 @@ def main(argv=None) -> int:
             return 2
         cwd = Path(args.cwd)
         transcript_path = Path(args.transcript)
-        ledger_path = Path(args.ledger) if args.ledger else cwd / ".paul" / "ledger.toml"
+        ledger_path = Path(args.ledger) if args.ledger else cwd / ".pace" / "ledger.toml"
         row = run_manual(cwd, transcript_path, ledger_path)
         if row is None:
             print("NO ROW: transcript carried no assistant usage in window")

@@ -14,8 +14,10 @@ Any position in PLAN/APPLY/UNIFY loop. Captures state regardless of where loop i
 </loop_context>
 
 <required_reading>
-@.paul/STATE.md
-@.paul/PROJECT.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. State the resolved project root, then read each of the following from it using absolute paths:
+.pace/STATE.md
+.pace/PROJECT.md
+If `.pace/` does not exist in the current working directory: in a driven segment (HEADLESS_CONTRACT active), halt loudly, name the current working directory in an error line, and end the segment without asking; otherwise STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </required_reading>
 
 <references>
@@ -26,13 +28,13 @@ Any position in PLAN/APPLY/UNIFY loop. Captures state regardless of where loop i
 <process>
 
 <step name="detect_position" priority="first">
-1. Read `.paul/STATE.md` to get:
+1. Read `.pace/STATE.md` to get:
    - Current phase and plan
    - Loop position (PLAN/APPLY/UNIFY markers)
    - Last activity
 2. Identify current working directory:
    ```bash
-   ls -t .paul/phases/*/PLAN*.md 2>/dev/null | head -1
+   ls -t .pace/phases/*/PLAN*.md 2>/dev/null | head -1
    ```
 </step>
 
@@ -58,13 +60,13 @@ If user doesn't provide, summarize from:
 ```bash
 # Generate filename
 TIMESTAMP=$(date +%Y-%m-%d)
-HANDOFF_FILE=".paul/HANDOFF-${TIMESTAMP}.md"
+HANDOFF_FILE=".pace/HANDOFF-${TIMESTAMP}.md"
 
 # Capture absolute project path for disambiguation on resume
 PROJECT_PATH="$(pwd)"
 ```
 
-**Write content (NOT from template, populate directly):**
+**Write content using the canonical skeleton below (kept aligned with `engine/templates/HANDOFF.md`):**
 
 ```markdown
 # Pace Notes Handoff
@@ -87,8 +89,8 @@ You have no prior context. This document tells you everything.
 ## Current State
 
 **Version:** [from STATE.md]
-**Phase:** [N] of [total] - [phase name]
-**Plan:** [plan-id] - [status]
+**Phase:** [N] of [total] — [phase name]
+**Plan:** [plan-id] — [status]
 
 **Loop Position:**
 ```
@@ -124,17 +126,17 @@ PLAN ──▶ APPLY ──▶ UNIFY
 
 | File | Purpose |
 |------|---------|
-| `.paul/STATE.md` | Live project state |
-| `.paul/ROADMAP.md` | Phase overview |
+| `.pace/STATE.md` | Live project state |
+| `.pace/ROADMAP.md` | Phase overview |
 | [current plan path] | [plan purpose] |
 
 ---
 
 ## Resume Instructions
 
-1. Read `.paul/STATE.md` for latest position
+1. Read `.pace/STATE.md` for latest position
 2. Check loop position
-3. Run `/paul:resume` or `/paul:progress`
+3. Run `/pace:resume` or `/pace:progress`
 
 ---
 
@@ -145,7 +147,7 @@ Be specific enough for a fresh Claude to understand immediately.
 </step>
 
 <step name="update_state">
-**Update `.paul/STATE.md` Session Continuity section:**
+**Update `.pace/STATE.md` Session Continuity section:**
 
 ```markdown
 ## Session Continuity
@@ -154,20 +156,20 @@ Last session: [timestamp]
 Project path: [absolute pwd at pause time]
 Stopped at: [what was happening]
 Next action: [clear directive]
-Resume file: .paul/HANDOFF-[date].md
+Resume file: .pace/HANDOFF-[date].md
 Resume context:
 - [bullet 1 - key context]
 - [bullet 2 - key context]
 - [bullet 3 - key context]
 ```
 
-The `Project path:` line is the authoritative binding between this STATE.md and the cwd that produced it. `/paul:resume` compares this to current `pwd` before proceeding.
+The `Project path:` line is the authoritative binding between this STATE.md and the cwd that produced it. The RESUME workflow compares this to current `pwd` before proceeding.
 </step>
 
 <step name="optional_commit">
 **If git repo, offer WIP commit with explicit two-question flow:**
 
-**Question 1 - Commit WIP?**
+**Question 1 — Commit WIP?**
 ```
 ────────────────────────────────────────
 Would you like to commit your work-in-progress?
@@ -179,13 +181,13 @@ This saves a checkpoint you can return to.
 
 **If no:** Skip to confirm step.
 
-**If yes - Question 2 - Branch choice:**
+**If yes — Question 2 — Branch choice:**
 ```
 ────────────────────────────────────────
 Where should this WIP commit go?
 
-[1] main - Commit directly to main branch
-[2] feature branch - Create feature/{phase-name} branch first
+[1] main — Commit directly to main branch
+[2] feature branch — Create feature/{phase-name} branch first
 
 Note: Feature branch is useful if work isn't ready for main.
 ────────────────────────────────────────
@@ -193,8 +195,10 @@ Note: Feature branch is useful if work isn't ready for main.
 
 **If main (option 1):**
 ```bash
-git add .paul/ src/
-git commit -m "wip({phase}): paused at {plan}"
+git add .pace/ src/
+git commit -m "wip({phase}): paused at {plan}
+
+Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
 
 **If feature branch (option 2):**
@@ -203,8 +207,10 @@ git commit -m "wip({phase}): paused at {plan}"
 git checkout -b feature/{phase-name}
 
 # Commit to feature branch
-git add .paul/ src/
-git commit -m "wip({phase}): paused at {plan}"
+git add .pace/ src/
+git commit -m "wip({phase}): paused at {plan}
+
+Co-Authored-By: Claude <noreply@anthropic.com>"
 
 # Record branch strategy in STATE.md for transition-phase
 ```
@@ -225,7 +231,7 @@ This enables transition-phase.md to know the branch strategy when reconciling.
 PACE NOTES SESSION PAUSED
 ════════════════════════════════════════
 
-Handoff created: .paul/HANDOFF-[date].md
+Handoff created: .pace/HANDOFF-[date].md
 
 Current State:
   Phase: [N] of [M]
@@ -233,7 +239,7 @@ Current State:
   Loop: [PLAN/APPLY/UNIFY position]
 
 To resume later:
-  /paul:resume
+  run the RESUME workflow
 
 ════════════════════════════════════════
 ```
@@ -242,7 +248,7 @@ To resume later:
 </process>
 
 <output>
-- HANDOFF-{date}.md created in .paul/
+- HANDOFF-{date}.md created in .pace/
 - STATE.md updated with session continuity
 - Optional WIP commit with branch choice (main or feature/{phase})
 - Git strategy recorded in STATE.md for transition-phase
@@ -250,7 +256,7 @@ To resume later:
 </output>
 
 <error_handling>
-**No .paul/ directory:**
+**No .pace/ directory:**
 - "No Pace Notes project found. Nothing to pause."
 
 **STATE.md missing or corrupted:**

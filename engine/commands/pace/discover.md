@@ -4,7 +4,7 @@ description: Research technical options before planning a phase
 argument-hint: "<phase or topic>"
 allowed-tools: [Read, Bash, Glob, Grep, WebSearch, WebFetch, Task, AskUserQuestion]
 ---
-<!-- Alias of ~/.claude/commands/paul/discover.md under the pace namespace. Twin-copy discipline: edit the engine/commands/pace/ copy, then reinstall to ~/.claude/commands/pace/. -->
+<!-- Source of truth: engine/commands/pace/discover.md. Edits land there, then runtime/scripts/sync-commands --install regenerates the machine tree; machine copies are never hand-edited. -->
 
 <objective>
 Execute discovery to inform planning decisions. Produces DISCOVERY.md with findings, recommendation, and confidence level.
@@ -15,19 +15,21 @@ Execute discovery to inform planning decisions. Produces DISCOVERY.md with findi
 </objective>
 
 <execution_context>
-@~/.claude/paul-framework/workflows/discovery.md
-@~/.claude/paul-framework/templates/DISCOVERY.md
+@engine/workflows/discovery.md
+@engine/templates/DISCOVERY.md
 </execution_context>
 
 <context>
 $ARGUMENTS (phase number or topic)
 
-@.paul/STATE.md
-@.paul/ROADMAP.md
+**Project state - load from the CURRENT project, never the launch directory.** Run `pwd`; the project root is the current working directory. Read each of the following from the project root using absolute paths:
+- `.pace/STATE.md`
+- `.pace/ROADMAP.md`
+If `.pace/` does not exist in the current working directory, STOP and ask the user for the project root. Never resolve `.pace/` against $HOME or the directory the session was launched from.
 </context>
 
 <process>
-**Follow workflow: @~/.claude/paul-framework/workflows/discovery.md**
+**Follow workflow: @engine/workflows/discovery.md**
 
 The workflow implements:
 1. Determine depth level (quick/standard/deep)

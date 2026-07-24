@@ -1,6 +1,6 @@
 # MILESTONES.md Template
 
-Template for `.paul/MILESTONES.md` - the project's milestone log.
+Template for `.pace/MILESTONES.md` — the project's milestone log.
 
 **Purpose:** Track completed milestones with key accomplishments, stats, and links to next work.
 
@@ -100,19 +100,19 @@ Template for `.paul/MILESTONES.md` - the project's milestone log.
 
 ### Ordering
 
-Entries are **reverse chronological** - newest milestone at top.
+Entries are **reverse chronological** — newest milestone at top.
 
 ### Decimal phases
 
 Include decimal phases in the range when relevant:
-- "Phases completed: 8-8.7 (5 plans total)" - includes 8, 8.5, 8.6, 8.7
+- "Phases completed: 8-8.7 (5 plans total)" — includes 8, 8.5, 8.6, 8.7
 
 ---
 
 ## Example
 
 ```markdown
-# Project Milestones: Pace Notes
+# Project Milestones: Pace Notes Framework
 
 ## v0.2 Session Continuity (Shipped: 2026-01-28)
 
@@ -137,20 +137,20 @@ Include decimal phases in the range when relevant:
 
 **Git range:** `feat(07-01)` → `feat(08.7-01)`
 
-**What's next:** v0.3 Roadmap & Milestone Management - milestone lifecycle commands
+**What's next:** v0.3 Roadmap & Milestone Management — milestone lifecycle commands
 
 ---
 
 ## v0.1 Core Loop (Shipped: 2026-01-27)
 
-**Delivered:** Pace Notes foundation with Plan-Apply-Unify loop
+**Delivered:** Plan-Apply-Unify loop foundation
 
 **Phases completed:** 1-6 (4 plans total)
 
 **Key accomplishments:**
 - PLAN.md, STATE.md, PROJECT.md, SUMMARY.md templates
 - ROADMAP.md with phase structure
-- CARL workflow domain with 11 rules
+- CARL Pace Notes domain with 11 rules
 
 **Stats:**
 | Metric | Value |
@@ -163,5 +163,5 @@ Include decimal phases in the range when relevant:
 
 **Git range:** `feat(01-01)` → `feat(06-01)`
 
-**What's next:** v0.2 Session Continuity - pause/resume workflow
+**What's next:** v0.2 Session Continuity — pause/resume workflow
 ```

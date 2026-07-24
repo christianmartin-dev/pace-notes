@@ -1,8 +1,8 @@
 # RESEARCH.md Template
 
-Template for `.paul/research/{topic-slug}.md` - research findings from in-session discovery.
+Template for `.pace/research/{topic-slug}.md` - research findings from in-session discovery.
 
-**Purpose:** Captures research findings for main session review. Created by `/paul:research` or `/paul:research-phase`.
+**Purpose:** Captures research findings for main session review. Created by the research or research-phase workflow.
 
 ---
 
@@ -70,7 +70,7 @@ Template for `.paul/research/{topic-slug}.md` - research findings from in-sessio
 
 ---
 
-*Created by /paul:research. Review before integrating.*
+*Created by the research workflow. Review before integrating.*
 *Status should be updated when findings are reviewed or integrated.*
 ```
 
@@ -109,7 +109,7 @@ Draft ──▶ Reviewed ──▶ Integrated
 
 ## Usage Pattern
 
-1. User runs `/paul:research <topic>`
+1. User runs the research workflow for a topic
 2. Workflow researches the topic in-session (codebase exploration or web research)
 3. Findings are captured directly
 4. RESEARCH.md created with status: Draft

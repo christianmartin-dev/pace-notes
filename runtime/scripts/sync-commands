@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Install or byte-check generated command trees from the repository source."""
+
+import argparse
+import shutil
+import sys
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+DEFAULT_SOURCE = REPO_ROOT / "engine" / "commands" / "pace"
+DEFAULT_DEST_ROOT = Path.home() / ".claude" / "commands"
+
+PROVENANCE_TEMPLATE = (
+    "<!-- Source of truth: engine/commands/pace/{relative_path}. Edits land "
+    "there, then runtime/scripts/sync-commands --install regenerates the "
+    "machine tree; machine copies are never hand-edited. -->"
+)
+
+
+def provenance_comment(relative_path: Path) -> bytes:
+    """Return the source-tree provenance comment for one command."""
+    return PROVENANCE_TEMPLATE.format(
+        relative_path=relative_path.as_posix()
+    ).encode("utf-8")
+
+
+def _line_content(line: bytes) -> bytes:
+    return line.rstrip(b"\r\n")
+
+
+def _frontmatter_close(lines: list[bytes]) -> int | None:
+    if not lines or _line_content(lines[0]) != b"---":
+        return None
+    for index, line in enumerate(lines[1:], start=1):
+        if _line_content(line) == b"---":
+            return index
+    return None
+
+
+def _is_provenance_line(line: bytes) -> bool:
+    content = _line_content(line)
+    prefix = b"<!-- Source of truth: engine/commands/pace/"
+    suffix = (
+        b". Edits land there, then runtime/scripts/sync-commands --install "
+        b"regenerates the machine tree; machine copies are never hand-edited. -->"
+    )
+    return (
+        content.startswith(prefix)
+        and content.endswith(suffix)
+        and len(content) > len(prefix) + len(suffix)
+    )
+
+
+def copy_file(source: Path, destination: Path) -> None:
+    """Copy entry point kept at module level for idempotence instrumentation."""
+    shutil.copy2(source, destination)
+
+
+def write_file(destination: Path, content: bytes) -> None:
+    """Write entry point kept at module level for idempotence instrumentation."""
+    destination.write_bytes(content)
+
+
+def remove_file(path: Path) -> None:
+    path.unlink()
+
+
+def _source_files(source: Path) -> list[Path]:
+    return sorted(
+        (path for path in source.rglob("*") if path.is_file()),
+        key=lambda path: path.relative_to(source).as_posix(),
+    )
+
+
+def _target_files(target: Path) -> list[Path]:
+    if not target.exists():
+        return []
+    return sorted(
+        (
+            path
+            for path in target.rglob("*")
+            if path.is_file() or path.is_symlink()
+        ),
+        key=lambda path: path.relative_to(target).as_posix(),
+    )
+
+
+def _desired_files(source: Path) -> dict[Path, bytes]:
+    desired = {}
+    for source_file in _source_files(source):
+        relative_path = source_file.relative_to(source)
+        desired[relative_path] = source_file.read_bytes()
+    return desired
+
+
+def _same_bytes(path: Path, expected: bytes) -> bool:
+    return path.is_file() and not path.is_symlink() and path.read_bytes() == expected
+
+
+def install_tree(source: Path, target: Path) -> None:
+    target.mkdir(parents=True, exist_ok=True)
+    desired = _desired_files(source)
+
+    for relative_path, expected in desired.items():
+        destination = target / relative_path
+        if _same_bytes(destination, expected):
+            continue
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.is_symlink():
+            remove_file(destination)
+        copy_file(source / relative_path, destination)
+        print(f"COPY {destination}")
+
+    desired_paths = set(desired)
+    for target_file in _target_files(target):
+        if target_file.relative_to(target) not in desired_paths:
+            remove_file(target_file)
+            print(f"REMOVE {target_file}")
+
+
+def _legacy_root_messages(legacy: Path, install: bool) -> list[str]:
+    """Classify the retired paul root itself, then remove (install) or report
+    (check) it without ever following a symlink into its target.
+
+    A symlink root (live or broken), a non-directory file root, and a real
+    directory root are all EXTRA state that must go. Only the real-directory
+    case is traversed; a symlink is unlinked as a symlink so its target tree
+    (which may be the freshly installed pace tree) is never touched.
+    """
+    verb = "REMOVE" if install else "EXTRA"
+
+    if legacy.is_symlink() or (legacy.exists() and not legacy.is_dir()):
+        if install:
+            remove_file(legacy)
+        return [f"{verb} {legacy}"]
+
+    if not legacy.is_dir():
+        return []
+
+    messages = []
+    for retired_file in _target_files(legacy):
+        if install:
+            remove_file(retired_file)
+        messages.append(f"{verb} {retired_file}")
+
+    if install:
+        if legacy.exists():
+            shutil.rmtree(legacy)
+        if not messages:
+            messages.append(f"REMOVE {legacy}")
+    elif not messages:
+        messages.append(f"EXTRA {legacy}")
+
+    return messages
+
+
+def install_trees(source: Path, dest_root: Path) -> int:
+    install_tree(source, dest_root / "pace")
+    for message in _legacy_root_messages(dest_root / "paul", install=True):
+        print(message)
+    return 0
+
+
+def check_tree(source: Path, target: Path) -> list[str]:
+    desired = _desired_files(source)
+    anomalies = []
+
+    for relative_path, expected in desired.items():
+        destination = target / relative_path
+        if not destination.is_file():
+            anomalies.append(f"MISSING {destination}")
+        elif destination.is_symlink() or destination.read_bytes() != expected:
+            anomalies.append(f"DRIFT {destination}")
+
+    desired_paths = set(desired)
+    for target_file in _target_files(target):
+        if target_file.relative_to(target) not in desired_paths:
+            anomalies.append(f"EXTRA {target_file}")
+    return anomalies
+
+
+def check_trees(source: Path, dest_root: Path) -> int:
+    anomalies = check_tree(source, dest_root / "pace")
+    anomalies.extend(_legacy_root_messages(dest_root / "paul", install=False))
+    for anomaly in anomalies:
+        print(anomaly)
+    return 1 if anomalies else 0
+
+
+def _preconditions(source: Path, dest_root: Path) -> bool:
+    missing = []
+    if not source.is_dir():
+        missing.append(f"source tree absent: {source}")
+    if not dest_root.is_dir():
+        missing.append(f"machine commands dir absent: {dest_root}")
+    if missing:
+        print(f"NEEDS_CONTEXT: {'; '.join(missing)}", file=sys.stderr)
+        return False
+    return True
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Install or byte-check pace command trees."
+    )
+    modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--check", action="store_true", help="Report command drift")
+    modes.add_argument("--install", action="store_true", help="Install command trees")
+    parser.add_argument(
+        "--source",
+        type=Path,
+        default=DEFAULT_SOURCE,
+        help=f"Authoritative pace command tree (default: {DEFAULT_SOURCE})",
+    )
+    parser.add_argument(
+        "--dest-root",
+        type=Path,
+        default=DEFAULT_DEST_ROOT,
+        help=f"Machine commands directory (default: {DEFAULT_DEST_ROOT})",
+    )
+    args = parser.parse_args(argv)
+
+    source = args.source.expanduser()
+    dest_root = args.dest_root.expanduser()
+    if not _preconditions(source, dest_root):
+        return 2
+
+    try:
+        if args.install:
+            return install_trees(source, dest_root)
+        return check_trees(source, dest_root)
+    except OSError as exc:
+        print(f"NEEDS_CONTEXT: command sync could not access its trees ({exc})", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

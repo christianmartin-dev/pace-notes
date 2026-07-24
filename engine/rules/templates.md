@@ -11,11 +11,11 @@ Rules for editing files in `engine/templates/`.
 
 Templates define the structure for generated documents. Each template file contains:
 
-1. **Header** - `# [NAME].md Template`
-2. **Intro** - Brief description and file naming pattern
-3. **File Template block** - The actual template in a fenced code block
-4. **Field documentation** - Tables explaining frontmatter fields, sections
-5. **Examples/Anti-patterns** - Good vs bad usage
+1. **Header** — `# [NAME].md Template`
+2. **Intro** — Brief description and file naming pattern
+3. **File Template block** — The actual template in a fenced code block
+4. **Field documentation** — Tables explaining frontmatter fields, sections
+5. **Examples/Anti-patterns** — Good vs bad usage
 
 ## Placeholder Conventions
 
@@ -29,7 +29,7 @@ Templates define the structure for generated documents. Each template file conta
 **Curly braces** for variable interpolation:
 ```
 {phase}-{plan}-PLAN.md
-.paul/phases/{phase-number}-{name}/
+.pace/phases/{phase-number}-{name}/
 ```
 
 ## YAML Frontmatter in Template Content

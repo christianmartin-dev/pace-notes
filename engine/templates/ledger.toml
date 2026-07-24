@@ -1,22 +1,22 @@
-# .paul/ledger.toml - token attribution and review catch-rate ledger.
+# .pace/ledger.toml — token attribution and review catch-rate ledger.
 #
 # Append-only: write a new entry, never edit a past one.
 #
 # Three record types:
 #
-#   [[segment]] - one entry per context-governor segment (a working stretch
+#   [[segment]] — one entry per context-governor segment (a working stretch
 #   between a clear/re-prime cycle). Tracks token cost so the governor's
-#   threshold (paul.toml [governor].threshold) can be evaluated against
+#   threshold (pace.toml [governor].threshold) can be evaluated against
 #   real usage instead of estimate.
 #
-#   [[review]] - one entry per cross-model (Clodex) review at a milestone
+#   [[review]] — one entry per cross-model (Clodex) review at a milestone
 #   boundary or epistemic frontier. Tracks catch-rate so review can be
 #   demoted to frontiers-only if it stops finding anything (README
 #   Interaction Design: 10 null milestone reviews on non-frontier code
 #   demotes Clodex to frontiers-only). Optional key: review_tokens, the
 #   review's own token cost, written only when the caller measured it.
 #
-#   [[task]] - one entry per engine task (Ledger v2, schema landed 10-01),
+#   [[task]] — one entry per engine task (Ledger v2, schema landed 10-01),
 #   attributing token cost at task granularity with the cache split.
 #   Captured by runtime/hooks/ledger-capture.py (built 10-02, wired into
 #   target settings.json at launch/init by 10-03); the writer also accepts
