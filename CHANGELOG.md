@@ -3,7 +3,7 @@
 This file summarizes the version history recorded in the repository's
 milestone documents.
 
-## Unreleased
+## 1.5.0 - 2026-07-24
 
 - Changed the project state contract to `.pace/`, with `pace.toml` for
   governor and gate configuration and `pace.json` for loop state.
