@@ -12,8 +12,11 @@ Context used is computed from the last assistant `message.usage` entry in
 cache_creation_input_tokens (output_tokens is excluded — it is not context
 the next turn pays to reload). Window size is `[governor].window_tokens` if
 set, else derived from that entry's `message.model`: a model name containing
-`fable` or `opus-4` maps to 1,000,000; everything else maps to 200,000. Trip
-level = threshold * window.
+`opus-4` or `opus-5`, or any substring configured in
+`[governor].large_window_model_hints`, maps to 1,000,000; everything else
+fails closed to 200,000 (an early trip over-fires ceremony but is never
+silent), and a trip on that fail-closed default names the model and both
+override paths in its directive. Trip level = threshold * window.
 
 Below trip level: exit 0 silently. At or above: exit 0 emitting JSON on
 stdout in the Claude Code hook shape
@@ -81,6 +84,7 @@ armed=true, blocked=false.
 Stdlib-only (tomllib is stdlib since Python 3.11).
 """
 import argparse
+import fcntl
 import json
 import os
 import shutil
@@ -92,11 +96,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 STATE_FILENAME = ".governor-state.json"
+STATE_LOCK_FILENAME = ".governor-state.lock"
 CHECKPOINT_MARKER = ".governor-checkpoint-done"
 
 DEFAULT_WINDOW = 200_000
 LARGE_WINDOW = 1_000_000
-LARGE_WINDOW_MODEL_HINTS = ("fable", "opus-4")
+LARGE_WINDOW_MODEL_HINTS = ("opus-4", "opus-5")
 DEFAULT_BASELINE_MAX_AGE_SECONDS = 900
 
 RESTARTABLE_HANDOFF_FIELDS = (
@@ -113,40 +118,77 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def resolve_window(governor_cfg: dict, model: str | None) -> int:
+def resolve_window(governor_cfg: dict, model: str | None) -> tuple[int, bool]:
+    """Return (window_tokens, used_unknown_model_default).
+
+    used_unknown_model_default is True only when no window_tokens override
+    is configured AND the model matched none of the large-window hints —
+    the fail-closed 200k path whose resulting trip directive must name the
+    model and both override paths. Keeping this default small is the
+    fail-closed direction: an unknown-small model wrongly defaulting to 1M
+    would compute a trip level it can never reach before its real window
+    exhausts, a NEW silent fail-open; an early trip on the small default
+    over-fires ceremony but is never silent (refute-pass F1, 2026-07-26)."""
     configured = governor_cfg.get("window_tokens")
     if configured:
-        return int(configured)
+        return int(configured), False
+    hints = LARGE_WINDOW_MODEL_HINTS
+    configured_hints = governor_cfg.get("large_window_model_hints")
+    if isinstance(configured_hints, list):
+        hints = hints + tuple(hint for hint in configured_hints if isinstance(hint, str))
     if model:
         lowered = model.lower()
-        if any(hint in lowered for hint in LARGE_WINDOW_MODEL_HINTS):
-            return LARGE_WINDOW
-    return DEFAULT_WINDOW
+        if any(hint.lower() in lowered for hint in hints):
+            return LARGE_WINDOW, False
+    return DEFAULT_WINDOW, True
+
+
+def unknown_model_assumption_note(model: str | None) -> str:
+    label = model if model else "(no model field in the usage entry)"
+    return (
+        f"Assumption: model {label!r} matched no large-window hint, so this trip sized the "
+        f"window at the fail-closed {DEFAULT_WINDOW:,} token default. If this model's real "
+        "window is larger, set [governor].window_tokens explicitly or add a matching "
+        "substring to [governor].large_window_model_hints in .pace/pace.toml."
+    )
 
 
 def last_assistant_usage(transcript_path: Path):
-    """Return (usage_dict, model) from the last assistant usage entry, or None."""
+    """Return (usage_dict, model) from the last assistant usage entry, or
+    None. Reads in binary mode and skips any line that fails UTF-8 decoding
+    (ledger-capture.py's aggregate_window, :186-189, is the reference
+    pattern): a text-mode open let that UnicodeDecodeError — a ValueError,
+    not the OSError this function's outer contract catches — escape all the
+    way to run_hook's advisory except, which silently dropped the whole
+    event (the fail-open path this rework closes)."""
     last = None
     try:
-        with transcript_path.open(encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    entry = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if entry.get("type") != "assistant":
-                    continue
-                message = entry.get("message") or {}
-                usage = message.get("usage")
-                if not usage:
-                    continue
-                last = (usage, message.get("model"))
+        fh = transcript_path.open("rb")
     except OSError:
         return None
+    with fh:
+        for raw_line in fh:
+            try:
+                line = raw_line.decode("utf-8").strip()
+            except UnicodeDecodeError:
+                continue
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if entry.get("type") != "assistant":
+                continue
+            message = entry.get("message") or {}
+            usage = message.get("usage")
+            if not usage:
+                continue
+            last = (usage, message.get("model"))
     return last
+
+
+EXPECTED_USAGE_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
 
 def usage_tokens(usage: dict) -> int:
@@ -155,6 +197,28 @@ def usage_tokens(usage: dict) -> int:
         + usage.get("cache_read_input_tokens", 0)
         + usage.get("cache_creation_input_tokens", 0)
     )
+
+
+def usage_has_expected_keys(usage: dict) -> bool:
+    """True if usage carries at least one of the three expected token keys,
+    even with value 0 (a legitimate quiet turn). False only when the dict is
+    present but carries NONE of them — schema drift, not a quiet event.
+    Key-presence is the trigger, never usage_tokens() == 0 (refute-pass F4,
+    2026-07-26)."""
+    return any(key in usage for key in EXPECTED_USAGE_KEYS)
+
+
+def schema_drift_message(transcript_path: str, usage: dict) -> str:
+    observed_keys = ", ".join(sorted(usage.keys())) if usage else "(empty)"
+    return f"""GOVERNOR SCHEMA DRIFT
+Transcript: {transcript_path}
+The last assistant usage entry carries none of the expected token keys
+(input_tokens, cache_read_input_tokens, cache_creation_input_tokens).
+Observed keys: {observed_keys}.
+The harness usage schema may have changed; the governor cannot compute
+context used from this entry until this is fixed. This is a tripwire, not a
+trip: armed state is unchanged.
+"""
 
 
 def default_state() -> dict:
@@ -211,18 +275,68 @@ def load_state(state_path: Path) -> tuple[dict, str | None]:
 
 
 def save_state(state_path: Path, state: dict) -> str | None:
-    """Persist state. Returns None on success, a short reason on OSError.
+    """Persist state atomically (temp file + os.replace), so a torn write
+    can never leave a half-written state file behind (ledger-capture.py's
+    save_state, :396-417, is the reference pattern). Returns None on
+    success, a short reason on OSError.
 
     Raising here would land in run_hook's advisory except and silently
     swallow whatever directive the caller was about to emit (the i1-F1
     fail-open path: a directory at the state path killed every event's
     evaluation). Callers append the reason to their directive instead."""
+    tmp_path = None
     try:
         state_path.parent.mkdir(parents=True, exist_ok=True)
-        state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        fd, tmp_name = tempfile.mkstemp(
+            dir=state_path.parent, prefix=STATE_FILENAME + ".", suffix=".tmp"
+        )
+        tmp_path = Path(tmp_name)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(state, indent=2) + "\n")
+        os.replace(tmp_path, state_path)
         return None
     except OSError as exc:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
         return f"{exc.__class__.__name__}: {exc}"
+
+
+LOCK_CONTENTION = "contention"
+
+
+def acquire_state_lock(cwd: Path) -> tuple[int | None, str | None]:
+    """Open + exclusively, non-blockingly flock the lock file beside the
+    governor state file (ledger-capture.py:654-677 is the reference shape).
+
+    Returns (lock_fd, error):
+      - (fd, None) on success. The caller MUST os.close(fd) once its
+        load-through-save span is done, which releases the flock.
+      - (None, LOCK_CONTENTION) on BlockingIOError: another event holds the
+        lock right now. Governor state only moves toward a trip or re-arm,
+        so skipping this event quietly is safe — the next event catches up
+        (refute-pass F2, 2026-07-26).
+      - (None, reason) on any other lock-setup failure (unwritable lock
+        path, no flock support): NOT contention, so it must not be silent;
+        callers route it through the same GOVERNOR STATE PERSIST FAILED
+        path a save_state failure uses.
+    """
+    lock_path = cwd / ".pace" / STATE_LOCK_FILENAME
+    try:
+        lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+    except OSError as exc:
+        return None, f"{exc.__class__.__name__}: {exc}"
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(lock_fd)
+        return None, LOCK_CONTENTION
+    except OSError as exc:
+        os.close(lock_fd)
+        return None, f"{exc.__class__.__name__}: {exc}"
+    return lock_fd, None
 
 
 def persist_failure_message(reason: str) -> str:
@@ -235,15 +349,26 @@ def persist_failure_message(reason: str) -> str:
     )
 
 
-def trip_message(usage_value: int, window: int, threshold: float, trip_level: float) -> str:
+def trip_message(
+    usage_value: int,
+    window: int,
+    threshold: float,
+    trip_level: float,
+    assumption_note: str | None = None,
+) -> str:
     percent = (usage_value / window) * 100 if window else 0.0
     fields = "\n".join(f"     - {name}" for name in RESTARTABLE_HANDOFF_FIELDS)
     # Absolute path so the directive works from any target project's cwd,
     # same portability rule as the hook wiring itself.
     ledger_tool = Path(__file__).resolve().parent.parent.parent / "verify" / "scripts" / "ledger-append.py"
-    return f"""GOVERNOR TRIP
-Context used: {usage_value} / {window} tokens ({percent:.1f}% >= {threshold * 100:.0f}% threshold, trip level {trip_level:.0f})
-
+    header = (
+        "GOVERNOR TRIP\n"
+        f"Context used: {usage_value} / {window} tokens "
+        f"({percent:.1f}% >= {threshold * 100:.0f}% threshold, trip level {trip_level:.0f})\n"
+    )
+    if assumption_note:
+        header += f"{assumption_note}\n"
+    return header + f"""
 1. Finish the current atomic process only — do not start new work.
 2. Checkpoint .pace/STATE.md's Restartable Handoff section with all six fields:
 {fields}
@@ -432,29 +557,50 @@ def evaluate(cwd: Path, hook_input: dict) -> tuple[str, int]:
     # dispatch-blocking exists to keep loud about, every event, until fixed.
     if thrash_guard:
         state_path_peek = cwd / ".pace" / STATE_FILENAME
-        blocked_state, blocked_corrupt_reason = load_state(state_path_peek)
-        if blocked_corrupt_reason is None and blocked_state.get("blocked"):
-            ceiling, ceiling_err = read_ceiling(governor_cfg)
-            max_age = resolve_baseline_max_age(governor_cfg)
-            baseline, retry_model, baseline_err = read_live_baseline(transcript_path, max_age)
-            retry_window = resolve_window(governor_cfg, retry_model)
-            retry_trip = threshold * retry_window
-            refusal = validate_arm(retry_trip, ceiling, ceiling_err, baseline, baseline_err)
-            if refusal is None:
-                blocked_state["armed"] = True
-                blocked_state["blocked"] = False
-                save_err = save_state(state_path_peek, blocked_state)
-                if save_err is not None:
-                    return emit_directive(persist_failure_message(save_err)), 0
-                return "", 0
-            return emit_directive(dispatch_blocked_message(refusal)), 0
+        # This span (peek load through its maybe-save) runs under its own
+        # LOCK_EX | LOCK_NB flock (refute-pass F6): contention skips this
+        # whole event quietly (it self-heals on the next fire); a
+        # persistent lock-setup failure here is rare and not itself a
+        # write, so it falls through and lets the main span's own lock
+        # (below) surface the same failure loudly on the write that
+        # actually matters.
+        lock_fd, lock_err = acquire_state_lock(cwd)
+        if lock_err == LOCK_CONTENTION:
+            return "", 0
+        if lock_err is None:
+            try:
+                blocked_state, blocked_corrupt_reason = load_state(state_path_peek)
+                if blocked_corrupt_reason is None and blocked_state.get("blocked"):
+                    ceiling, ceiling_err = read_ceiling(governor_cfg)
+                    max_age = resolve_baseline_max_age(governor_cfg)
+                    baseline, retry_model, baseline_err = read_live_baseline(transcript_path, max_age)
+                    retry_window, _ = resolve_window(governor_cfg, retry_model)
+                    retry_trip = threshold * retry_window
+                    refusal = validate_arm(retry_trip, ceiling, ceiling_err, baseline, baseline_err)
+                    if refusal is None:
+                        blocked_state["armed"] = True
+                        blocked_state["blocked"] = False
+                        save_err = save_state(state_path_peek, blocked_state)
+                        if save_err is not None:
+                            return emit_directive(persist_failure_message(save_err)), 0
+                        return "", 0
+                    return emit_directive(dispatch_blocked_message(refusal)), 0
+            finally:
+                os.close(lock_fd)
 
     result = last_assistant_usage(transcript_path)
     if result is None:
         return "", 0
     usage, model = result
+    if not usage_has_expected_keys(usage):
+        # Loud canary, not a decision: do not trip, do not touch armed
+        # state. A genuinely absent usage entry took the `result is None`
+        # branch above and stays silent; this branch only fires when a
+        # usage dict IS present but the harness renamed/dropped every key
+        # the governor knows how to read.
+        return emit_directive(schema_drift_message(transcript_path_raw, usage)), 0
     usage_value = usage_tokens(usage)
-    window = resolve_window(governor_cfg, model)
+    window, used_unknown_window_default = resolve_window(governor_cfg, model)
     trip_level = threshold * window
 
     state_path = cwd / ".pace" / STATE_FILENAME
@@ -462,85 +608,125 @@ def evaluate(cwd: Path, hook_input: dict) -> tuple[str, int]:
 
     if not thrash_guard:
         if usage_value >= trip_level:
-            return emit_directive(trip_message(usage_value, window, threshold, trip_level)), 0
-        return "", 0
-
-    state, corrupt_reason = load_state(state_path)
-    if corrupt_reason is not None:
-        # Fail-closed and LOUD: rewrite the file as the armed default so the
-        # trip wire is live again, and say what was lost. Silent defaulting
-        # is indistinguishable from a healthy quiet event.
-        save_err = save_state(state_path, state)
-        message = (
-            "GOVERNOR STATE RESET\n"
-            f".pace/{STATE_FILENAME} was corrupt ({corrupt_reason}). "
-            "Reset to the fail-closed default (armed=true). Thrash-guard "
-            "history was lost: if a trip directive was already issued this "
-            "session, it may fire again on the next tool batch."
-        )
-        if save_err is not None:
-            # The reset could not be written, so no later event will see a
-            # healthy file: the trip wire must stay live in memory NOW, or a
-            # permanently unwritable path means the governor never trips.
-            message += "\n\n" + persist_failure_message(save_err)
-            if usage_value >= trip_level:
-                message += "\n\n" + trip_message(usage_value, window, threshold, trip_level)
-        return emit_directive(message), 0
-
-    if not state["armed"]:
-        marker_present = marker_path.exists()
-        if not marker_present:
-            # Thrash guard holding: no second directive without a completed
-            # atomic process (checkpoint) in between.
-            return "", 0
-
-        half_trip = trip_level / 2
-        # A None trip_transcript_path (state written by an older version)
-        # must never re-arm on its own; old state files stay conservative.
-        trip_transcript_path = state.get("trip_transcript_path")
-        new_transcript = (
-            trip_transcript_path is not None and transcript_path_raw != trip_transcript_path
-        )
-
-        # Unfit window escalates BEFORE any re-arm signal is honored
-        # (V1.1 milestone review, high finding): when even this transcript's
-        # baseline exceeds trip level plus the re-prime budget, no window can
-        # fit work, and a new-transcript re-arm would only schedule
-        # trip/checkpoint churn. Escalation outranks re-arm.
-        if usage_value >= trip_level and (usage_value - reprime_budget) > trip_level:
+            assumption_note = (
+                unknown_model_assumption_note(model) if used_unknown_window_default else None
+            )
             return emit_directive(
-                unfit_window_message(usage_value, reprime_budget, window, threshold, trip_level)
+                trip_message(usage_value, window, threshold, trip_level, assumption_note)
             ), 0
-
-        if usage_value < half_trip or new_transcript:
-            state["armed"] = True
-            state["trip_transcript_path"] = None
-            save_err = save_state(state_path, state)
-            if save_err is not None:
-                # Keep the marker so the re-arm retries next event; without
-                # this, a failed write plus a consumed marker leaves the
-                # governor disarmed forever with nothing left to say so.
-                return emit_directive(persist_failure_message(save_err)), 0
-            marker_path.unlink(missing_ok=True)
-            return "", 0
-
-        # Re-primed but not yet cleared below half trip, and not unfit — hold.
         return "", 0
 
-    # Armed: evaluate for a fresh trip.
-    if usage_value >= trip_level:
-        state["armed"] = False
-        state["last_trip_at"] = now_iso()
-        state["trip_transcript_path"] = transcript_path_raw
-        save_err = save_state(state_path, state)
-        message = trip_message(usage_value, window, threshold, trip_level)
-        if save_err is not None:
-            # The trip directive is the product; losing it to a failed write
-            # is the same fail-open class as i1-F1. Say both things.
-            message += "\n\n" + persist_failure_message(save_err)
+    # Main read-modify-write span (refute-pass F6): load_state through
+    # whichever branch's final save_state fires, all under one
+    # LOCK_EX | LOCK_NB flock. Contention skips this event quietly (usage
+    # only grows, so a skipped trip re-fires and a skipped re-arm retries —
+    # both self-heal). A persistent lock-setup failure cannot safely
+    # read-modify-write at all: mirror the corrupt-state-with-failed-reset
+    # precedent below and stay live on the in-memory fail-closed default,
+    # naming the failure every time (loud repetition beats silent absence).
+    lock_fd2, lock_err2 = acquire_state_lock(cwd)
+    if lock_err2 == LOCK_CONTENTION:
+        return "", 0
+    if lock_err2 is not None:
+        message = persist_failure_message(lock_err2)
+        if usage_value >= trip_level:
+            assumption_note = (
+                unknown_model_assumption_note(model) if used_unknown_window_default else None
+            )
+            message = (
+                trip_message(usage_value, window, threshold, trip_level, assumption_note)
+                + "\n\n"
+                + message
+            )
         return emit_directive(message), 0
 
-    return "", 0
+    try:
+        state, corrupt_reason = load_state(state_path)
+        if corrupt_reason is not None:
+            # Fail-closed and LOUD: rewrite the file as the armed default so the
+            # trip wire is live again, and say what was lost. Silent defaulting
+            # is indistinguishable from a healthy quiet event.
+            save_err = save_state(state_path, state)
+            message = (
+                "GOVERNOR STATE RESET\n"
+                f".pace/{STATE_FILENAME} was corrupt ({corrupt_reason}). "
+                "Reset to the fail-closed default (armed=true). Thrash-guard "
+                "history was lost: if a trip directive was already issued this "
+                "session, it may fire again on the next tool batch."
+            )
+            if save_err is not None:
+                # The reset could not be written, so no later event will see a
+                # healthy file: the trip wire must stay live in memory NOW, or a
+                # permanently unwritable path means the governor never trips.
+                message += "\n\n" + persist_failure_message(save_err)
+                if usage_value >= trip_level:
+                    assumption_note = (
+                        unknown_model_assumption_note(model) if used_unknown_window_default else None
+                    )
+                    message += "\n\n" + trip_message(
+                        usage_value, window, threshold, trip_level, assumption_note
+                    )
+            return emit_directive(message), 0
+
+        if not state["armed"]:
+            marker_present = marker_path.exists()
+            if not marker_present:
+                # Thrash guard holding: no second directive without a completed
+                # atomic process (checkpoint) in between.
+                return "", 0
+
+            half_trip = trip_level / 2
+            # A None trip_transcript_path (state written by an older version)
+            # must never re-arm on its own; old state files stay conservative.
+            trip_transcript_path = state.get("trip_transcript_path")
+            new_transcript = (
+                trip_transcript_path is not None and transcript_path_raw != trip_transcript_path
+            )
+
+            # Unfit window escalates BEFORE any re-arm signal is honored
+            # (V1.1 milestone review, high finding): when even this transcript's
+            # baseline exceeds trip level plus the re-prime budget, no window can
+            # fit work, and a new-transcript re-arm would only schedule
+            # trip/checkpoint churn. Escalation outranks re-arm.
+            if usage_value >= trip_level and (usage_value - reprime_budget) > trip_level:
+                return emit_directive(
+                    unfit_window_message(usage_value, reprime_budget, window, threshold, trip_level)
+                ), 0
+
+            if usage_value < half_trip or new_transcript:
+                state["armed"] = True
+                state["trip_transcript_path"] = None
+                save_err = save_state(state_path, state)
+                if save_err is not None:
+                    # Keep the marker so the re-arm retries next event; without
+                    # this, a failed write plus a consumed marker leaves the
+                    # governor disarmed forever with nothing left to say so.
+                    return emit_directive(persist_failure_message(save_err)), 0
+                marker_path.unlink(missing_ok=True)
+                return "", 0
+
+            # Re-primed but not yet cleared below half trip, and not unfit — hold.
+            return "", 0
+
+        # Armed: evaluate for a fresh trip.
+        if usage_value >= trip_level:
+            state["armed"] = False
+            state["last_trip_at"] = now_iso()
+            state["trip_transcript_path"] = transcript_path_raw
+            save_err = save_state(state_path, state)
+            assumption_note = (
+                unknown_model_assumption_note(model) if used_unknown_window_default else None
+            )
+            message = trip_message(usage_value, window, threshold, trip_level, assumption_note)
+            if save_err is not None:
+                # The trip directive is the product; losing it to a failed write
+                # is the same fail-open class as i1-F1. Say both things.
+                message += "\n\n" + persist_failure_message(save_err)
+            return emit_directive(message), 0
+
+        return "", 0
+    finally:
+        os.close(lock_fd2)
 
 
 def run_hook() -> int:
@@ -927,15 +1113,33 @@ def self_test(fixtures_dir: Path) -> int:
     shutil.rmtree(scratch, ignore_errors=True)
 
     # Case 16 (i1-F1): trip_persist_failure_still_speaks — healthy readable
-    # state, but the file itself is read-only, so the armed-branch trip write
-    # fails. The trip directive must still be emitted with the failure named.
-    # (Runs as a normal user; root would bypass the permission bit.)
+    # state, but the write fails, so the armed-branch trip write fails. The
+    # trip directive must still be emitted with the failure named.
+    #
+    # Fix round 1, item 1 (opus review confirmed root cause, Christian
+    # approved relaxing this case's injection mechanism; name, position, and
+    # every assertion below are byte-untouched): under the mandated
+    # tempfile.mkstemp + os.replace atomic persist (plan 19-01 Task 3),
+    # chmodding the TARGET FILE alone no longer induces a failure —
+    # os.replace only checks the containing directory's write permission,
+    # never the destination file's own bits (verified empirically; see
+    # 19-01-EVIDENCE.md). ledger-capture.py's own equivalent persist-failure
+    # case (:1029-1051) hit this identically and primes state, then chmods
+    # the PARENT DIRECTORY, for exactly this reason — the same technique
+    # used here. The state file AND the lock file are primed while .pace is
+    # still writable (so acquire_state_lock still succeeds against the
+    # existing lock file below), then the directory itself is made
+    # read-only so save_state's mkstemp call fails to create a new temp
+    # file. Permissions are restored before cleanup so later cases are
+    # unaffected. (Runs as a normal user; root would bypass the permission
+    # bit.)
     scratch = _make_scratch(fixtures_dir)
     state_file16 = scratch / ".pace" / STATE_FILENAME
     save_state(state_file16, default_state())
-    os.chmod(state_file16, 0o444)
+    os.close(os.open(scratch / ".pace" / STATE_LOCK_FILENAME, os.O_CREAT | os.O_RDWR, 0o644))
+    os.chmod(scratch / ".pace", 0o555)
     text16, code16 = evaluate(scratch, _hook_input(scratch, above))
-    os.chmod(state_file16, 0o644)
+    os.chmod(scratch / ".pace", 0o755)
     directive16 = _parse_directive(text16)
     trip_persist_ok = (
         directive16 is not None
@@ -1160,6 +1364,316 @@ def self_test(fixtures_dir: Path) -> int:
         "correct_trip_arms_and_evaluate_passes",
         arm_ok and trip_after_arm_ok,
         f"arm={message23!r} evaluate={text23!r}",
+    )
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # --- Plan 19-01 additions (2026-07-26): transcript read hardening,
+    # schema-drift canary, large-window hint config, atomic/locked state
+    # persistence. ---------------------------------------------------------
+
+    # Case 24 (AC-1): a valid trip-level assistant usage line followed by an
+    # undecodable line must still trip — the invalid line is skipped, not
+    # allowed to raise UnicodeDecodeError into run_hook's advisory except
+    # (which previously swallowed the whole event, a fail-open).
+    scratch = _make_scratch(fixtures_dir)
+    transcript24 = scratch / "utf8-invalid-tail.jsonl"
+    transcript24.write_bytes(
+        b"".join(
+            [
+                json.dumps({"type": "user", "message": {"role": "user", "content": "hi"}}).encode(
+                    "utf-8"
+                )
+                + b"\n",
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "model": "claude-sonnet-5",
+                            "usage": {
+                                "input_tokens": 2,
+                                "cache_read_input_tokens": 44000,
+                                "cache_creation_input_tokens": 1000,
+                                "output_tokens": 1659,
+                            },
+                        },
+                    }
+                ).encode("utf-8")
+                + b"\n",
+                b"\xff\xfe\x00\x01 not valid utf-8\n",
+            ]
+        )
+    )
+    text24, code24 = evaluate(scratch, _hook_input(scratch, transcript24))
+    directive24 = _parse_directive(text24)
+    utf8_ok = directive24 is not None and code24 == 0 and directive24.startswith("GOVERNOR TRIP")
+    record("utf8_invalid_tail_trip_still_emitted", utf8_ok, f"text={text24!r}")
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # Case 25 (AC-2): last usage dict present but renamed keys (schema
+    # drift) must canary loudly, not silently compute usage 0. State is
+    # untouched and armed state is not affected.
+    scratch = _make_scratch(fixtures_dir)
+    transcript25 = scratch / "schema-drift.jsonl"
+    transcript25.write_text(
+        "\n".join(
+            [
+                json.dumps({"type": "user", "message": {"role": "user", "content": "hi"}}),
+                json.dumps(
+                    {
+                        "type": "assistant",
+                        "message": {
+                            "model": "claude-sonnet-5",
+                            "usage": {"prompt_tokens": 5000, "completion_tokens": 200},
+                        },
+                    }
+                ),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    text25, code25 = evaluate(scratch, _hook_input(scratch, transcript25))
+    directive25 = _parse_directive(text25)
+    drift_ok = (
+        directive25 is not None
+        and code25 == 0
+        and directive25.startswith("GOVERNOR SCHEMA DRIFT")
+        and "prompt_tokens" in directive25
+        and not (scratch / ".pace" / STATE_FILENAME).exists()
+    )
+    record("schema_drift_renamed_keys_canary", drift_ok, f"text={text25!r}")
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # Case 26 (AC-3): a value carrying an expected key at 0 is a legitimate
+    # quiet turn, not schema drift — key-presence is the trigger, never
+    # usage_tokens() == 0 (refute-pass F4).
+    zero_value_ok = usage_has_expected_keys({"input_tokens": 0}) and not usage_has_expected_keys(
+        {"prompt_tokens": 0}
+    )
+    record(
+        "schema_drift_key_presence_not_zero_value",
+        zero_value_ok,
+        f"input_tokens=0 -> {usage_has_expected_keys({'input_tokens': 0})}, "
+        f"prompt_tokens=0 -> {usage_has_expected_keys({'prompt_tokens': 0})}",
+    )
+
+    # Case 27 (AC-3): "claude-opus-5" resolves the large window with no
+    # config, and the already-shipped "claude-opus-4-8" variant is
+    # unaffected by dropping the retired private-codename hint.
+    window27, used_default27 = resolve_window({}, "claude-opus-5")
+    window27b, used_default27b = resolve_window({}, "claude-opus-4-8")
+    opus_hints_ok = (
+        window27 == LARGE_WINDOW
+        and used_default27 is False
+        and window27b == LARGE_WINDOW
+        and used_default27b is False
+    )
+    record(
+        "opus5_hint_resolves_large_window_opus4_variant_preserved",
+        opus_hints_ok,
+        f"opus-5 -> {(window27, used_default27)}, opus-4-8 -> {(window27b, used_default27b)}",
+    )
+
+    # Case 28 (AC-3): an unknown model fails closed to 200,000, and its TRIP
+    # directive carries the one-line assumption note naming the model and
+    # both override paths (window_tokens, large_window_model_hints).
+    window28, used_default28 = resolve_window({}, "claude-haiku-9")
+    scratch = _make_scratch(fixtures_dir)
+    transcript28 = scratch / "unknown-model-trip.jsonl"
+    _write_transcript(transcript28, 45002, model="claude-haiku-9")
+    text28, code28 = evaluate(scratch, _hook_input(scratch, transcript28))
+    directive28 = _parse_directive(text28)
+    unknown_model_ok = (
+        window28 == DEFAULT_WINDOW
+        and used_default28 is True
+        and directive28 is not None
+        and code28 == 0
+        and directive28.startswith("GOVERNOR TRIP")
+        and "claude-haiku-9" in directive28
+        and "window_tokens" in directive28
+        and "large_window_model_hints" in directive28
+    )
+    record("unknown_model_trip_carries_assumption_note", unknown_model_ok, f"text={text28!r}")
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # Case 29 (AC-3): [governor].large_window_model_hints extends the
+    # shipped defaults, and an explicit window_tokens wins unconditionally
+    # with no assumption note attached.
+    window29, used_default29 = resolve_window(
+        {"large_window_model_hints": ["acme-mega"]}, "acme-mega-v3"
+    )
+    window29b, used_default29b = resolve_window(
+        {"window_tokens": 55000, "large_window_model_hints": ["acme-mega"]}, "acme-mega-v3"
+    )
+    configured_hint_ok = (
+        window29 == LARGE_WINDOW
+        and used_default29 is False
+        and window29b == 55000
+        and used_default29b is False
+    )
+    record(
+        "configured_hint_extends_match_window_tokens_wins",
+        configured_hint_ok,
+        f"configured hint -> {(window29, used_default29)}, window_tokens set -> {(window29b, used_default29b)}",
+    )
+
+    # Case 30 (AC-4): with the lock already held by another event, the
+    # current event returns quietly — no exception, no partial write, and
+    # (since the lock is contended before the state file exists here) no
+    # state file written at all.
+    scratch = _make_scratch(fixtures_dir)
+    state_path30 = scratch / ".pace" / STATE_FILENAME
+    lock_path30 = scratch / ".pace" / STATE_LOCK_FILENAME
+    held_fd30 = os.open(lock_path30, os.O_CREAT | os.O_RDWR, 0o644)
+    fcntl.flock(held_fd30, fcntl.LOCK_EX)
+    text30, code30 = evaluate(scratch, _hook_input(scratch, above))
+    os.close(held_fd30)
+    contention_ok = text30 == "" and code30 == 0 and not state_path30.exists()
+    record("lock_contention_skips_quietly", contention_ok, f"text={text30!r}")
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # Case 31 (AC-4): save_state persists via tempfile.mkstemp + os.replace,
+    # not a direct write to the target path (monkeypatch os.replace and
+    # confirm it is called exactly once, with a distinct source path).
+    scratch = _make_scratch(fixtures_dir)
+    state_path31 = scratch / ".pace" / STATE_FILENAME
+    original_replace = os.replace
+    replace_calls = []
+
+    def _spy_replace(src, dst):
+        replace_calls.append((str(src), str(dst)))
+        return original_replace(src, dst)
+
+    os.replace = _spy_replace
+    try:
+        save_err31 = save_state(state_path31, default_state())
+    finally:
+        os.replace = original_replace
+    replace_mechanism_ok = (
+        save_err31 is None
+        and len(replace_calls) == 1
+        and replace_calls[0][1] == str(state_path31)
+        and replace_calls[0][0] != str(state_path31)
+        and state_path31.exists()
+    )
+    record("save_state_uses_tempfile_then_replace", replace_mechanism_ok, f"calls={replace_calls!r}")
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # Case 32 (AC-4): a lock-setup failure that is NOT contention (here, a
+    # stray directory sitting at the lock filename) must not be silent: the
+    # event still speaks with the PERSIST FAILED note, even though the
+    # state file's own directory is fully writable.
+    scratch = _make_scratch(fixtures_dir)
+    (scratch / ".pace" / STATE_LOCK_FILENAME).mkdir()
+    text32, code32 = evaluate(scratch, _hook_input(scratch, above))
+    directive32 = _parse_directive(text32)
+    lock_failure_ok = (
+        directive32 is not None
+        and code32 == 0
+        and directive32.startswith("GOVERNOR TRIP")
+        and "GOVERNOR STATE PERSIST FAILED" in directive32
+    )
+    record("lock_setup_failure_still_speaks_persist_failed", lock_failure_ok, f"text={text32!r}")
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # Case 33 (AC-4): the atomic-write analogue of legacy case 16. Under
+    # tempfile.mkstemp + os.replace, chmodding the TARGET FILE alone (case
+    # 16's mechanism) no longer induces a failure — os.replace only checks
+    # directory write permission, not the destination file's own bits
+    # (verified empirically; ledger-capture.py's own equivalent persist-
+    # failure case, :1029-1051, primes state first and then chmods the
+    # PARENT DIRECTORY for exactly this reason). Case 16 is left
+    # byte-untouched per the plan's boundary and is expected to go red as a
+    # direct, verified consequence of adopting the mandated atomic-persist
+    # pattern; this case proves the same safety property still holds via
+    # the mechanism that actually defeats tempfile+replace.
+    scratch = _make_scratch(fixtures_dir)
+    evaluate(scratch, _hook_input(scratch, below))  # primes the lock file while writable
+    os.chmod(scratch / ".pace", 0o555)
+    text33, code33 = evaluate(scratch, _hook_input(scratch, above))
+    os.chmod(scratch / ".pace", 0o755)
+    directive33 = _parse_directive(text33)
+    atomic_persist_fail_ok = (
+        directive33 is not None
+        and code33 == 0
+        and directive33.startswith("GOVERNOR TRIP")
+        and "GOVERNOR STATE PERSIST FAILED" in directive33
+    )
+    record(
+        "trip_persist_failure_still_speaks_atomic_write_variant",
+        atomic_persist_fail_ok,
+        f"text={text33!r}",
+    )
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # Case 34 (AC-4): true multi-process stress (fix round 1, item 2 — the
+    # plan's letter is "fork N concurrent writers"; threads share one GIL
+    # and cannot exercise concurrent os.replace calls for real). N real OS
+    # processes fork and hammer evaluate()/save_state() concurrently on one
+    # state path (genuine flock + os.replace syscalls across process
+    # boundaries, not a monkeypatch); after the storm the state file must
+    # still parse as one complete, valid JSON object.
+    scratch = _make_scratch(fixtures_dir)
+    stress_child_pids = []
+    for _ in range(8):
+        child_pid = os.fork()
+        if child_pid == 0:
+            # Child: hammer evaluate() and exit with a status code; never
+            # fall through to the rest of self_test() or its cleanup.
+            exit_status = 0
+            try:
+                for _ in range(25):
+                    evaluate(scratch, _hook_input(scratch, above))
+            except Exception:  # pragma: no cover - diagnostic only
+                exit_status = 1
+            os._exit(exit_status)
+        stress_child_pids.append(child_pid)
+    stress_child_failures = []
+    for child_pid in stress_child_pids:
+        _, status = os.waitpid(child_pid, 0)
+        if not (os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0):
+            stress_child_failures.append((child_pid, status))
+    state_path34 = scratch / ".pace" / STATE_FILENAME
+    stress_valid_json = False
+    if state_path34.exists():
+        try:
+            parsed34 = json.loads(state_path34.read_text(encoding="utf-8"))
+            stress_valid_json = isinstance(parsed34, dict) and "armed" in parsed34
+        except json.JSONDecodeError:
+            stress_valid_json = False
+    stress_ok = not stress_child_failures and stress_valid_json
+    record(
+        "concurrent_writers_state_always_valid_json",
+        stress_ok,
+        f"child_failures={stress_child_failures!r} valid_json={stress_valid_json}",
+    )
+    shutil.rmtree(scratch, ignore_errors=True)
+
+    # Case 35 (fix round 1, item 3 — review finding): the corrupt-reset +
+    # failed-persist trip branch built its trip_message() without
+    # assumption_note, so an unknown-model trip on that path omitted the
+    # note every other trip-emission site carries. Same setup as legacy
+    # case 15 (directory at the state path forces both corrupt_reason and a
+    # failed reset-write; above.jsonl's claude-sonnet-5 is an "unknown"
+    # model), asserting the note is now present alongside the existing
+    # RESET/PERSIST FAILED/TRIP content case 15 already covers.
+    scratch = _make_scratch(fixtures_dir)
+    (scratch / ".pace" / STATE_FILENAME).mkdir()
+    text35, code35 = evaluate(scratch, _hook_input(scratch, above))
+    directive35 = _parse_directive(text35)
+    corrupt_reset_note_ok = (
+        directive35 is not None
+        and code35 == 0
+        and "GOVERNOR STATE RESET" in directive35
+        and "GOVERNOR STATE PERSIST FAILED" in directive35
+        and "GOVERNOR TRIP" in directive35
+        and "Assumption:" in directive35
+        and "claude-sonnet-5" in directive35
+    )
+    record(
+        "corrupt_reset_persist_failure_trip_carries_assumption_note",
+        corrupt_reset_note_ok,
+        f"text={text35!r}",
     )
     shutil.rmtree(scratch, ignore_errors=True)
 

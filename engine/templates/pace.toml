@@ -23,6 +23,9 @@ updated_at = "{ISO 8601}"
 threshold = 0.20                    # fraction of context window used that trips checkpoint + clear + re-prime
 reprime_budget_tokens = 10000       # re-prime from the Active Contract only must fit under this
 thrash_guard = true                 # never fires twice without a completed atomic process in between
+# large_window_model_hints = ["my-private-codename"]  # substrings appended to the shipped
+#                                    # 1M-window hints (opus-4, opus-5) for private/future models;
+#                                    # explicit window_tokens above always wins over any hint match
 
 # [[gate]] — deterministic per-task gate, run by verify/scripts/gate-runner.py
 # (see @engine/workflows/verify-work.md for how the Engine's deterministic

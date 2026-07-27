@@ -2,7 +2,8 @@
 #
 # threshold 0.20 + no window_tokens override means every fixture transcript
 # below resolves its window from message.model (see governor.py resolve_window):
-# "claude-sonnet-5" matches neither `fable` nor `opus-4`, so window = 200,000
+# a model like "claude-sonnet-5" matches no large-window hint (opus-4/opus-5,
+# or a configured large_window_model_hints substring), so window = 200,000
 # and trip level = 0.20 * 200,000 = 40,000 tokens.
 
 [governor]

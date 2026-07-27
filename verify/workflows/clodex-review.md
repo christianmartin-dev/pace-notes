@@ -1,4 +1,6 @@
 <purpose>
+Clodex is the Claude-builds, Codex-reviews cross-model review lane; the README calls this cross-model review.
+
 Run the boundary-layer verification pass: an independent Codex review at milestone boundaries and epistemic frontiers, with iteration caps, verdict parsing against a fixed schema, catch-rate ledger entries, and a pre-registered demotion criterion. The builder never grades its own work — this workflow is the cross-model check that catches what deterministic gates can't.
 </purpose>
 

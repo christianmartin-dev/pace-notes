@@ -17,12 +17,11 @@ written record of what changed.
 
 ## Status
 
-The current release is v1.3.0. Pace Notes is actively developed and is built
+The current release is v1.5.0. Pace Notes is actively developed and is built
 and used daily by its author.
 
-The repository is usable today, but installation is still manual. There is no
-supported one-command installer in v1.3.0. See Getting started for the current
-scope and limitations.
+The repository includes a command installer. See Getting started for install
+options, the `/forge` limitation, and other current scope notes.
 
 ## How it works
 
@@ -99,12 +98,38 @@ python3 verify/scripts/gate-runner.py --self-test
 python3 verify/scripts/ledger-append.py --self-test
 ```
 
-The repository does not include a supported public installer. The command
-source is [`engine/commands/pace/`](engine/commands/pace/), and the complete
-surface uses the `/pace:*` namespace.
+### Installing the commands
 
-After making those command definitions available to Claude Code, start
-Claude Code from the target project's root:
+Install the `/pace:*` command set with the bundled installer:
+
+```bash
+runtime/scripts/sync-commands --install
+```
+
+This copies the 28 commands in
+[`engine/commands/pace/`](engine/commands/pace/) into
+`~/.claude/commands/pace/`. Warning: `--install` also removes any existing
+`~/.claude/commands/paul/` directory, so back up local changes there first if
+you have an existing PAUL install.
+
+To skip the installer, copy the directory by hand instead:
+
+```bash
+cp -r engine/commands/pace ~/.claude/commands/pace
+```
+
+`/forge` is not installed by `sync-commands`. Its only current install path
+is a manual copy:
+
+```bash
+cp engine/commands/forge.md ~/.claude/commands/forge.md
+```
+
+Installed commands resolve their workflow files from the cloned repository,
+not from a separate copy, so keep the clone in place after installing the
+commands.
+
+Start Claude Code from the target project's root:
 
 ```bash
 claude

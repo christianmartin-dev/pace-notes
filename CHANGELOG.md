@@ -3,6 +3,28 @@
 This file summarizes the version history recorded in the repository's
 milestone documents.
 
+## Unreleased
+
+- Corrected README version references from v1.3.0 to v1.5.0 and removed the
+  1.3-era claim that no one-command installer exists.
+- Added a Getting started install block naming `sync-commands --install`
+  (what it installs, where, and its `~/.claude/commands/paul/` removal side
+  effect), the manual copy fallback, and the `/forge` install limitation.
+- Removed internal issue-tracker annotations from the launch and init-project
+  workflows (21 sites, rule text preserved).
+- Reworded the governor fixture comment to current model-hint semantics,
+  removing a stale internal model codename.
+- Defined the Clodex term at its first-contact surfaces (the ledger template
+  and the clodex-review workflow).
+- Genericized the verify-work test-suite gate line to match its sibling gate
+  lines, so all three name a project-relative manifest path.
+- Hardened the governor hook (from the 1.5.0-era safety hotfix, first
+  published here): fail-closed window sizing with configurable large-window
+  model hints, a schema-drift canary, corrupt-state recovery, and file
+  locking around state writes; the pace.toml template documents the
+  `large_window_model_hints` key and the verify-work workflow runs the test
+  suite gate in its deterministic layer.
+
 ## 1.5.0 - 2026-07-24
 
 - Changed the project state contract to `.pace/`, with `pace.toml` for

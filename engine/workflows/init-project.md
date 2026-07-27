@@ -516,7 +516,7 @@ Reference: @runtime/hooks/governor.py, @runtime/hooks/ledger-capture.py
      `hooks.PostToolUse` array. Also add a top-level `model` key with
      value `sonnet` only if the existing settings.json has no `model` key
      at all; if one is already present, never overwrite it.
-   - Ledger-capture entry (added 10-03; advisory hook, always exits 0):
+   - Ledger-capture entry (advisory hook, always exits 0):
      presence-check first with the same two-token command logic `pds-run`'s
      `governor_hook_configured` uses — the entry is present when its
      command's first token equals the absolute ledger-capture.py path, or

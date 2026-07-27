@@ -1,5 +1,8 @@
 # .pace/ledger.toml — token attribution and review catch-rate ledger.
 #
+# Clodex is the Claude-builds, Codex-reviews cross-model review lane; the
+# README calls this cross-model review.
+#
 # Append-only: write a new entry, never edit a past one.
 #
 # Three record types:
