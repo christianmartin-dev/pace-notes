@@ -1,4 +1,10 @@
-# Pace Notes
+<div align="center">
+
+<img src="assets/wordmark.jpg" alt="Pace Notes" width="840">
+
+<h3>Pace notes let a rally driver push flat out on a road they've never seen.<br>This is the same deal, but for agents.</h3>
+
+</div>
 
 Pace Notes is a plan-driven development workflow for Claude Code. It turns a
 project brief into explicit milestones, phases, approved plans, verified
@@ -39,6 +45,10 @@ Human checkpoints remain part of the workflow for plan approval, acceptance
 testing, irreversible actions, and other boundaries declared by the project.
 
 ## Architecture
+
+<div align="center">
+<img src="assets/engine.png" alt="Forge Engine, from parts to assembled engine" width="720">
+</div>
 
 ### Engine
 
@@ -171,3 +181,7 @@ license.
 
 Release history is recorded in [CHANGELOG.md](CHANGELOG.md). The project is
 licensed under the [MIT License](LICENSE).
+
+<div align="center">
+<img src="assets/car.jpg" alt="Pace Notes rally car" width="840">
+</div>
